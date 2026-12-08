@@ -17,6 +17,7 @@
   --color-danger: #ff7a85;
   --color-warning: #e8b04a;
   --color-focus: #a99fff;
+  --color-flash: rgb(124 108 255 / 0.35);
 
   /* Execution colour language: one meaning everywhere. */
   --color-scanned: #4f8cff;

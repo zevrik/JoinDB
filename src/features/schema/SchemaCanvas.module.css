@@ -1,0 +1,28 @@
+.canvas {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  --xy-background-color: var(--color-bg);
+  --xy-background-pattern-color: var(--color-border);
+  --xy-node-background-color: transparent;
+  --xy-node-border: none;
+  --xy-node-boxshadow-selected: none;
+  --xy-controls-button-background-color: var(--color-surface);
+  --xy-controls-button-background-color-hover: var(--color-surface-raised);
+  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-edge-stroke: var(--color-scanned);
+  --xy-edge-stroke-selected: var(--color-accent);
+}
+
+/* Cards draw their own frame; React Flow's default node chrome would double it. */
+.canvas :global(.react-flow__node-table) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.edge :global(.react-flow__edge-path) {
+  stroke-width: 1.5;
+}
