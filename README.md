@@ -6,9 +6,9 @@ An interactive DBMS simulator. Build tables visually or paste SQL, generate data
 
 ## Tech stack
 
-React, Vite and TypeScript · Motion · React Flow · `node-sql-parser` · Faker · CodeMirror 6 · Zustand · `lz-string` · Firebase (Auth, Firestore, Hosting) · `sql.js` for result cross-checks.
+React, Vite and TypeScript · React Router · Motion · React Flow · `node-sql-parser` · Faker · CodeMirror 6 · Zustand · `lz-string` · Firebase (Auth, Firestore, Hosting) · `sql.js` for result cross-checks.
 
-Tooling: oxlint · Prettier · Vitest · Husky · lint-staged · commitlint · GitHub Actions.
+Tooling: oxlint · Prettier · Vitest + Testing Library · Husky · lint-staged · commitlint · GitHub Actions.
 
 ## Getting started
 

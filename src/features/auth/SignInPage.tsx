@@ -1,0 +1,84 @@
+import { useState } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { Button } from '../../components/Button'
+import { FullPageStatus } from '../../components/FullPageStatus'
+import { safeRedirectPath } from '../../lib/routes'
+import type { AuthProviderId } from './authContext'
+import { describeAuthError } from './authErrors'
+import styles from './SignInPage.module.css'
+import { useAuth } from './useAuth'
+
+const PROVIDERS: readonly { id: AuthProviderId; label: string }[] = [
+  { id: 'google', label: 'Continue with Google' },
+  { id: 'github', label: 'Continue with GitHub' },
+]
+
+export function SignInPage() {
+  const { state, configured, missingConfig, signInWith } = useAuth()
+  const location = useLocation()
+  const [pending, setPending] = useState<AuthProviderId | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  if (state.status === 'loading') return <FullPageStatus message="Checking your session…" />
+  if (state.status === 'signed-in') {
+    return <Navigate to={safeRedirectPath(location.state)} replace />
+  }
+
+  async function handleSignIn(provider: AuthProviderId) {
+    setError(null)
+    setPending(provider)
+    try {
+      await signInWith(provider)
+    } catch (caught) {
+      setError(describeAuthError(caught))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.card} aria-labelledby="sign-in-title">
+        <h1 id="sign-in-title" className={styles.title}>
+          JoinDB
+        </h1>
+        <p className={styles.tagline}>Build schemas, generate data, and watch queries run.</p>
+
+        {!configured && (
+          <div className={styles.notice} role="alert">
+            <p>
+              Firebase is not configured. Copy <code>.env.example</code> to <code>.env.local</code>{' '}
+              and fill in:
+            </p>
+            <ul>
+              {missingConfig.map((key) => (
+                <li key={key}>
+                  <code>{key}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className={styles.actions}>
+          {PROVIDERS.map(({ id, label }) => (
+            <Button
+              key={id}
+              onClick={() => void handleSignIn(id)}
+              disabled={!configured || pending !== null}
+              aria-busy={pending === id}
+            >
+              {pending === id ? 'Signing in…' : label}
+            </Button>
+          ))}
+        </div>
+
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+    </main>
+  )
+}
