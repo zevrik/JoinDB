@@ -1,0 +1,35 @@
+name: Feature or roadmap task
+description: A piece of work from the roadmap, or a new idea
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Roadmap phase
+      options:
+        - 'Phase 0: Foundation'
+        - 'Phase 1: Schema Studio'
+        - 'Phase 2: Data Forge'
+        - 'Phase 3: Engine and Query Theater'
+        - 'Phase 4: Index Lab and Plan Tree'
+        - 'Phase 5: Compare Queries and Break-It Slider'
+        - 'Phase 6: Optimizer and Join Algorithms'
+        - 'Phase 7: Save and Share'
+        - 'Phase 8: Transactions Playground'
+        - 'Phase 9: Normalization Helper and Polish'
+        - 'Not in roadmap'
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A testable statement, like the roadmap's "Done when" lines.
+    validations:
+      required: true
