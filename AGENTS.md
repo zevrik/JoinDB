@@ -37,7 +37,9 @@ JoinDB is an interactive DBMS simulator: build tables visually or paste SQL, gen
 
 ## 3. Tech stack (fixed)
 
-React + Vite + TypeScript, Motion (`motion/react`), React Flow (`@xyflow/react`), `node-sql-parser`, `@faker-js/faker`, CodeMirror 6, Zustand, `lz-string`, Firebase (Auth, Firestore, Hosting), `sql.js` for result cross-checks. Tooling: oxlint, Prettier, Vitest, Husky, lint-staged, commitlint.
+React + Vite + TypeScript, React Router (`react-router`), Motion (`motion/react`), React Flow (`@xyflow/react`), `node-sql-parser`, `@faker-js/faker`, CodeMirror 6, Zustand, `lz-string`, Firebase (Auth, Firestore, Hosting), `sql.js` for result cross-checks. Tooling: oxlint, Prettier, Vitest with Testing Library and jsdom, Husky, lint-staged, commitlint.
+
+Component tests need `// @vitest-environment jsdom` as their first line; everything else runs in Node. Styling uses CSS Modules (`Thing.module.css` next to `Thing.tsx`).
 
 ## 4. Architecture rules
 
