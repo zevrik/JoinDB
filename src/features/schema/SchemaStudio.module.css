@@ -1,0 +1,48 @@
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 38%);
+  height: 100%;
+  min-height: 0;
+}
+
+.canvasArea {
+  position: relative;
+  min-height: 0;
+}
+
+.toolbar {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 5;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-8);
+  text-align: center;
+  pointer-events: none;
+}
+
+.emptyTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.emptyText {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .studio {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(16rem, 40%);
+  }
+}

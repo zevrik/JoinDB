@@ -1,6 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { Button } from '../../components/Button'
+import { FullPageStatus } from '../../components/FullPageStatus'
 import { useAuth } from '../auth/useAuth'
 import styles from './WorkspacePage.module.css'
+
+// The studio pulls in CodeMirror, React Flow and the SQL parser; load it only after sign-in.
+const SchemaStudio = lazy(() =>
+  import('../schema').then((module) => ({ default: module.SchemaStudio })),
+)
 
 export function WorkspacePage() {
   const { state, signOut } = useAuth()
@@ -30,14 +37,9 @@ export function WorkspacePage() {
       </header>
 
       <main className={styles.main}>
-        <section className={styles.empty} aria-labelledby="workspace-empty-title">
-          <h1 id="workspace-empty-title" className={styles.emptyTitle}>
-            Your workspace is empty
-          </h1>
-          <p className={styles.emptyText}>
-            Tables you build or paste as SQL will appear here as cards on a canvas.
-          </p>
-        </section>
+        <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
+          <SchemaStudio />
+        </Suspense>
       </main>
     </div>
   )

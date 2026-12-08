@@ -1,0 +1,26 @@
+.editor {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor :global(.cm-flash-line) {
+  animation: flash-line 1200ms ease-out;
+}
+
+@keyframes flash-line {
+  from {
+    background-color: var(--color-flash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* No fade with reduced motion: a steady highlight that is removed after the same time. */
+@media (prefers-reduced-motion: reduce) {
+  .editor :global(.cm-flash-line) {
+    animation: none;
+    background-color: var(--color-flash);
+  }
+}

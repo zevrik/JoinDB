@@ -5,15 +5,18 @@ import { makeAuthValue, signedIn } from '../../test/authTestUtils'
 import { AuthContext } from '../auth/authContext'
 import { WorkspacePage } from './WorkspacePage'
 
+// React Flow and CodeMirror need real layout APIs that jsdom lacks; the studio is tested on its own.
+vi.mock('../schema', () => ({ SchemaStudio: () => <p>schema studio</p> }))
+
 describe('WorkspacePage', () => {
-  it('shows the signed-in user and an empty workspace', () => {
+  it('shows the signed-in user and loads the schema studio', async () => {
     render(
       <AuthContext value={makeAuthValue({ state: signedIn() })}>
         <WorkspacePage />
       </AuthContext>,
     )
     expect(screen.getByText('Ada Lovelace')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: /workspace is empty/i })).toBeTruthy()
+    expect(await screen.findByText('schema studio')).toBeTruthy()
   })
 
   it('signs out', () => {
