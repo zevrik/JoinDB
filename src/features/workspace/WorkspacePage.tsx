@@ -12,11 +12,15 @@ const DataForge = lazy(() => import('../data').then((module) => ({ default: modu
 const QueryTheater = lazy(() =>
   import('../theater').then((module) => ({ default: module.QueryTheater })),
 )
+const CompareLab = lazy(() =>
+  import('../compare').then((module) => ({ default: module.CompareLab })),
+)
 
 const TABS = [
   { id: 'schema', label: 'Schema' },
   { id: 'data', label: 'Data' },
   { id: 'queries', label: 'Queries' },
+  { id: 'compare', label: 'Compare' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -84,6 +88,11 @@ export function WorkspacePage() {
         {tab === 'queries' && (
           <Suspense fallback={<FullPageStatus message="Loading Query Theater…" />}>
             <QueryTheater onOpenSchema={() => setTab('schema')} />
+          </Suspense>
+        )}
+        {tab === 'compare' && (
+          <Suspense fallback={<FullPageStatus message="Loading Compare…" />}>
+            <CompareLab onOpenSchema={() => setTab('schema')} />
           </Suspense>
         )}
       </main>

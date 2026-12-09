@@ -1,0 +1,91 @@
+.tabs {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.tab[data-selected='true'] {
+  border-color: var(--series);
+  background: var(--color-surface-raised);
+}
+
+.select,
+.remove,
+.add {
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.select {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font-weight: 600;
+}
+
+.tab[data-selected='true'] .select {
+  color: var(--color-text);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--series);
+}
+
+.remove {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  line-height: 1;
+}
+
+.remove:hover,
+.add:hover,
+.select:hover {
+  color: var(--color-text);
+}
+
+.select:focus-visible,
+.remove:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.add {
+  padding: var(--space-1) var(--space-2);
+}
+
+.editor {
+  display: grid;
+  min-height: 12rem;
+  max-height: 22rem;
+}

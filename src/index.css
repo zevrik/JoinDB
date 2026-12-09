@@ -27,6 +27,12 @@
   /* Charts: one series hue, checked for contrast on the dark surface. Not an execution colour. */
   --color-chart-bar: #8f80ff;
   --color-chart-bar-active: #b3a9ff;
+  /* Categorical series for charts with several queries, in this order (validated on the dark surface for colour-blind separation and 3:1 contrast). */
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
 
   /* Spacing scale (4px base) */
   --space-1: 0.25rem;

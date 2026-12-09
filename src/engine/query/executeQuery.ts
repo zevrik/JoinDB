@@ -7,7 +7,7 @@ import { aggregate, evaluate, type EvalEnv, type EvalRow, type SourceData } from
 import { buildPlan } from './plan'
 import { sortCompare, toTruth } from './sqlValues'
 import {
-  QueryError,
+  WorkLimitError,
   type Cost,
   type NodeStats,
   type PlanNode,
@@ -151,9 +151,7 @@ class Execution {
 
   private checkWork(): void {
     if (this.cost.rowsExamined + this.cost.comparisons > this.maxWork) {
-      throw new QueryError(
-        `This query needs more than ${this.maxWork.toLocaleString('en-US')} steps with nested loops. Lower the row counts in the Data tab, or add a more selective join.`,
-      )
+      throw new WorkLimitError(this.maxWork)
     }
   }
 

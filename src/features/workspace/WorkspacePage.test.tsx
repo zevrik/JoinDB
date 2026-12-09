@@ -15,6 +15,7 @@ vi.mock('../data', () => ({
   ),
 }))
 vi.mock('../theater', () => ({ QueryTheater: () => <p>query theater</p> }))
+vi.mock('../compare', () => ({ CompareLab: () => <p>compare lab</p> }))
 
 function renderPage(signOut = vi.fn(() => Promise.resolve())) {
   render(
@@ -49,6 +50,13 @@ describe('WorkspacePage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Queries' }))
     expect(screen.getByRole('tab', { name: 'Queries' }).getAttribute('aria-selected')).toBe('true')
     expect(await screen.findByText('query theater')).toBeTruthy()
+  })
+
+  it('opens Compare', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Compare' }))
+    expect(screen.getByRole('tab', { name: 'Compare' }).getAttribute('aria-selected')).toBe('true')
+    expect(await screen.findByText('compare lab')).toBeTruthy()
   })
 
   it('signs out', () => {
