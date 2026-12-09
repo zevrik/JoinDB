@@ -1,0 +1,59 @@
+.bars {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) minmax(8rem, auto);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.row[data-version='original'] {
+  --bar: var(--color-discarded);
+}
+
+.row[data-version='rewrite'] {
+  --bar: var(--color-matched);
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.track {
+  height: 10px;
+  margin: 0;
+}
+
+/* A thin bar from a square baseline to a rounded data end. */
+.bar {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar);
+}
+
+/* A version past the work limit is hollow: its real cost is unknown, only that it is bigger. */
+.bar[data-over] {
+  border: 2px dashed var(--bar);
+  background: transparent;
+}
+
+.value {
+  display: grid;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}

@@ -52,7 +52,20 @@ export function parseQuery(sql: string): SelectQuery {
   return toSelect(node)
 }
 
+/** Subqueries found while reading the SELECT being parsed; each SELECT gets its own list. */
+let subqueries: SelectQuery[] = []
+
 function toSelect(node: Node): SelectQuery {
+  const outer = subqueries
+  subqueries = []
+  try {
+    return { ...readSelect(node), subqueries }
+  } finally {
+    subqueries = outer
+  }
+}
+
+function readSelect(node: Node): Omit<SelectQuery, 'subqueries'> {
   if (node.with) throw new QueryError('WITH queries are not supported yet.')
   if (node._next || node.set_op)
     throw new QueryError('UNION and other set operations are not supported yet.')
@@ -142,6 +155,8 @@ export function toExpr(value: unknown): Expr {
     case 'number':
       return { kind: 'literal', value: Number(node.value) }
     case 'single_quote_string':
+      // The parser keeps SQL's escape: '' inside quotes stands for one quote.
+      return { kind: 'literal', value: String(node.value ?? '').replaceAll("''", "'") }
     case 'string':
       return { kind: 'literal', value: String(node.value ?? '') }
     case 'bool':
@@ -168,7 +183,11 @@ export function toExpr(value: unknown): Expr {
     case 'cast':
       throw new QueryError('CAST is not supported yet.')
   }
-  if (node.ast) throw new QueryError('Subqueries are not supported yet.')
+  if (node.ast) {
+    throw new QueryError(
+      'Only IN (SELECT …) subqueries are supported yet, not ones used as values.',
+    )
+  }
   throw new QueryError(`This kind of expression is not supported yet (${String(node.type)}).`)
 }
 
@@ -233,8 +252,19 @@ function toBinary(node: Node): Expr {
     case 'IN':
     case 'NOT IN': {
       const items = asArray(asRecord(node.right)?.value)
+      const nested = asRecord(asRecord(items[0])?.ast)
+      if (items.length === 1 && nested?.type === 'select') {
+        const query = toSelect(nested)
+        const subquery = subqueries.push(query) - 1
+        return {
+          kind: 'inSubquery',
+          operand: toExpr(node.left),
+          subquery,
+          negated: operator === 'NOT IN',
+        }
+      }
       if (items.some((item) => asRecord(item)?.ast)) {
-        throw new QueryError('Subqueries are not supported yet.')
+        throw new QueryError('Only one SELECT can go inside IN ( ).')
       }
       return {
         kind: 'in',

@@ -16,6 +16,7 @@ vi.mock('../data', () => ({
 }))
 vi.mock('../theater', () => ({ QueryTheater: () => <p>query theater</p> }))
 vi.mock('../compare', () => ({ CompareLab: () => <p>compare lab</p> }))
+vi.mock('../optimizer', () => ({ OptimizerLab: () => <p>optimizer lab</p> }))
 
 function renderPage(signOut = vi.fn(() => Promise.resolve())) {
   render(
@@ -57,6 +58,13 @@ describe('WorkspacePage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Compare' }))
     expect(screen.getByRole('tab', { name: 'Compare' }).getAttribute('aria-selected')).toBe('true')
     expect(await screen.findByText('compare lab')).toBeTruthy()
+  })
+
+  it('opens Optimize', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Optimize' }))
+    expect(screen.getByRole('tab', { name: 'Optimize' }).getAttribute('aria-selected')).toBe('true')
+    expect(await screen.findByText('optimizer lab')).toBeTruthy()
   })
 
   it('signs out', () => {

@@ -1,5 +1,6 @@
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
+import type { JoinAlgorithm } from '../../engine/query/types'
 import type { QueryJobResult } from '../../workers/queryProtocol'
 
 export type QueryError = { message: string; line: number | null }
@@ -20,6 +21,8 @@ export type TheaterState = {
   errorId: number
   /** The last run whose playback has started, so coming back to the tab does not replay it. */
   playedRunId: number
+  /** How joins pair rows in the next run. */
+  joinAlgorithm: JoinAlgorithm
 }
 
 export type TheaterActions = {
@@ -28,6 +31,7 @@ export type TheaterActions = {
   finished: (result: QueryJobResult, autoplay: boolean) => void
   failed: (error: QueryError) => void
   markPlayed: (runId: number) => void
+  setJoinAlgorithm: (algorithm: JoinAlgorithm) => void
 }
 
 export type TheaterStore = TheaterState & TheaterActions
@@ -43,12 +47,14 @@ export function createTheaterStore() {
     runId: 0,
     errorId: 0,
     playedRunId: 0,
+    joinAlgorithm: 'nested',
     setSql: (sql) => set({ sql }),
     started: (sql) => set({ status: 'running', ranSql: sql, error: null }),
     finished: (result, autoplay) =>
       set((state) => ({ status: 'done', result, autoplay, error: null, runId: state.runId + 1 })),
     failed: (error) => set((state) => ({ status: 'error', error, errorId: state.errorId + 1 })),
     markPlayed: (runId) => set({ playedRunId: runId }),
+    setJoinAlgorithm: (joinAlgorithm) => set({ joinAlgorithm }),
   }))
 }
 

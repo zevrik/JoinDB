@@ -66,7 +66,7 @@ describe('parseQuery', () => {
     ['INSERT INTO t VALUES (1)', /Only SELECT/],
     ['SELECT 1; SELECT 2', /one SELECT statement/],
     ['SELECT * FROM a RIGHT JOIN b ON a.id = b.id', /RIGHT JOIN is not supported/],
-    ['SELECT * FROM a WHERE x IN (SELECT y FROM b)', /Subqueries are not supported/],
+    ['SELECT * FROM a WHERE x = (SELECT y FROM b)', /Only IN \(SELECT …\) subqueries/],
     ['SELECT * FROM (SELECT 1) s', /Subqueries in FROM/],
     ['SELECT a FROM t UNION SELECT b FROM u', /UNION/],
     ['SELECT CASE WHEN a THEN 1 END FROM t', /CASE/],
@@ -84,5 +84,33 @@ describe('parseQuery', () => {
     } catch (error) {
       expect(error).toMatchObject({ name: 'QueryError', line: 3 })
     }
+  })
+})
+
+describe('parseQuery IN subqueries', () => {
+  it('keeps each SELECT inside IN as a subquery of its own query', () => {
+    const query = parseQuery(
+      'SELECT id FROM a WHERE x NOT IN (SELECT y FROM b WHERE y IN (SELECT z FROM c))',
+    )
+    expect(query.where).toEqual({
+      kind: 'inSubquery',
+      operand: { kind: 'column', table: null, name: 'x' },
+      subquery: 0,
+      negated: true,
+    })
+    expect(query.subqueries.map((subquery) => subquery.from[0]?.table)).toEqual(['b'])
+    expect(query.subqueries[0]?.subqueries.map((subquery) => subquery.from[0]?.table)).toEqual([
+      'c',
+    ])
+  })
+})
+
+describe('parseQuery string literals', () => {
+  it("reads a doubled quote as one quote, as SQL writes O'Brien", () => {
+    const query = parseQuery("SELECT 'it''s', '''' FROM t")
+    expect(query.columns).toEqual([
+      { kind: 'expr', expr: { kind: 'literal', value: "it's" }, alias: null },
+      { kind: 'expr', expr: { kind: 'literal', value: "'" }, alias: null },
+    ])
   })
 })

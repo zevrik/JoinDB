@@ -5,7 +5,7 @@ import type { SortedIndex } from '../engine/index/sortedIndex'
 import { indexName, type IndexDef } from '../engine/index/types'
 import type { QueryRun } from '../engine/query/executeQuery'
 import { runQuery } from '../engine/query/runQuery'
-import { QueryError } from '../engine/query/types'
+import { QueryError, type JoinAlgorithm } from '../engine/query/types'
 import type { Schema } from '../engine/schema/types'
 import type {
   BaselineRun,
@@ -35,12 +35,13 @@ function cacheFor(schema: Schema, config: DataConfig) {
 }
 
 export function runQueryJob(request: QueryJobRequest): QueryJobResponse {
-  const { id, schema, config, sql, indexes } = request
+  const { id, schema, config, sql, indexes, joinAlgorithm = 'nested' } = request
   try {
     const started = performance.now()
     const { dataset, indexes: built } = cacheFor(schema, config)
     const run = runQuery(sql, schema, dataset, {
       indexes,
+      joinAlgorithm,
       getIndex: (def, build) => {
         const key = `${def.tableId}:${def.columnId}`
         const index = built.get(key) ?? build()
@@ -63,8 +64,9 @@ export function runQueryJob(request: QueryJobRequest): QueryJobResponse {
         plan: run.plan,
         nodeStats: run.nodeStats,
         sources: snapshotSources(run, schema, dataset),
-        baseline: indexes.length > 0 ? runBaseline(sql, schema, dataset) : null,
+        baseline: indexes.length > 0 ? runBaseline(sql, schema, dataset, joinAlgorithm) : null,
         indexes: reportIndexes(indexes, run.usedIndexes, schema, dataset),
+        joinAlgorithm,
         durationMs: performance.now() - started,
       },
     }
@@ -75,9 +77,14 @@ export function runQueryJob(request: QueryJobRequest): QueryJobResponse {
   }
 }
 
-function runBaseline(sql: string, schema: Schema, dataset: Dataset): BaselineRun {
+function runBaseline(
+  sql: string,
+  schema: Schema,
+  dataset: Dataset,
+  joinAlgorithm: JoinAlgorithm,
+): BaselineRun {
   try {
-    const run = runQuery(sql, schema, dataset, { maxRecordedSteps: 0 })
+    const run = runQuery(sql, schema, dataset, { maxRecordedSteps: 0, joinAlgorithm })
     return { ok: true, cost: run.cost, totalSteps: run.totalSteps, plan: run.plan }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }
@@ -116,7 +123,9 @@ function snapshotSources(run: QueryRun, schema: Schema, dataset: Dataset): Sourc
   )
   const aliasIndex = new Map(run.sources.map((source, index) => [source.alias, index]))
   for (const step of run.steps) {
-    if (step.type === 'scan') wanted[aliasIndex.get(step.table) ?? -1]?.add(step.rowId)
+    if (step.type === 'scan' || step.type === 'build') {
+      wanted[aliasIndex.get(step.table) ?? -1]?.add(step.rowId)
+    }
     if ('rows' in step)
       step.rows.forEach((rowId, source) => rowId >= 0 && wanted[source]?.add(rowId))
   }
