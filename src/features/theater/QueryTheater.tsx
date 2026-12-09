@@ -5,6 +5,7 @@ import { dataStore, useDataConfig } from '../data'
 import { indexStore } from '../index-lab'
 import { useSchemaStore } from '../schema'
 import { suggestQuery } from './exampleQueries'
+import { JoinAlgorithmPicker } from './JoinAlgorithmPicker'
 import { QueryPanel, WATCHABLE_ROW_COUNT } from './QueryPanel'
 import styles from './QueryTheater.module.css'
 import { runTheaterQuery } from './runQuery'
@@ -18,8 +19,8 @@ type QueryTheaterProps = {
 }
 
 /**
- * Run a query on the generated rows and watch the engine execute it step by step (Phase 3), then
- * add indexes and watch the plan change (Phase 4).
+ * Run a query on the generated rows and watch the engine execute it step by step (Phase 3), add
+ * indexes and watch the plan change (Phase 4), and switch the join algorithm (Phase 6).
  */
 export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
   const schema = useSchemaStore((s) => s.schema)
@@ -33,6 +34,8 @@ export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
   const runId = useTheaterStore((s) => s.runId)
   const autoplay = useTheaterStore((s) => s.autoplay)
   const ranSql = useTheaterStore((s) => s.ranSql)
+  const joinAlgorithm = useTheaterStore((s) => s.joinAlgorithm)
+  const setJoinAlgorithm = useTheaterStore((s) => s.setJoinAlgorithm)
 
   const sql = storedSql ?? suggestQuery(schema)
   const largestTable = useMemo(
@@ -72,6 +75,14 @@ export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
               WATCHABLE_ROW_COUNT,
             )
           }
+        />
+        <JoinAlgorithmPicker
+          value={joinAlgorithm}
+          onChange={(algorithm) => {
+            setJoinAlgorithm(algorithm)
+            // Play the same query again, to watch the new algorithm from its first step.
+            if (ranSql !== null) run(ranSql, true)
+          }}
         />
         <TheaterIndexes
           schema={schema}

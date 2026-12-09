@@ -74,6 +74,7 @@ export function flowingEdge(
   }
   switch (step.type) {
     case 'scan':
+    case 'build':
     case 'match':
       return leaving(step.node)
     case 'filter':
@@ -83,6 +84,7 @@ export function flowingEdge(
       return input ? edgeId(input, step.node) : null
     }
     case 'probe':
+    case 'sort':
       return null
   }
 }

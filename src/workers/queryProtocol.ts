@@ -1,7 +1,7 @@
 import type { DataConfig, Value } from '../engine/data/types'
 import type { IndexCost } from '../engine/index/indexCost'
 import type { IndexDef } from '../engine/index/types'
-import type { Cost, NodeStats, PlanNode, Step } from '../engine/query/types'
+import type { Cost, JoinAlgorithm, NodeStats, PlanNode, Step } from '../engine/query/types'
 import type { Schema } from '../engine/schema/types'
 import type { JobResponse } from './jobClient'
 
@@ -13,6 +13,8 @@ export type QueryJobRequest = {
   sql: string
   /** Indexes the user placed in the Index Lab. */
   indexes: IndexDef[]
+  /** How joins pair rows; nested loops when left out. */
+  joinAlgorithm?: JoinAlgorithm
 }
 
 /** One FROM source and the base rows the playback can show, by row id. */
@@ -54,6 +56,8 @@ export type QueryJobResult = {
   /** Null when there are no indexes to compare against. */
   baseline: BaselineRun | null
   indexes: IndexReport[]
+  /** The algorithm asked for. A join with no equality in ON still runs as a nested loop. */
+  joinAlgorithm: JoinAlgorithm
   durationMs: number
 }
 

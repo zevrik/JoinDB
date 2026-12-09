@@ -4,6 +4,8 @@ import { BeforeAfter } from '../index-lab'
 import { CostCounters } from './CostCounters'
 import { formatCount } from './format'
 import { buildFrames } from './frames'
+import { JoinView } from './JoinView'
+import { joinViewAt } from './joinState'
 import { NodeDetails } from './NodeDetails'
 import { flowingEdge, layoutPlan } from './planGraph'
 import { PlanTree } from './PlanTree'
@@ -42,6 +44,18 @@ export function TheaterPlayer({ result, runId, autoplay }: TheaterPlayerProps) {
   const playback = usePlayback(total, { id: runId, autoplay: autoplay && playedRunId !== runId })
   useKeyboardControls(playback)
   const view = stageAt(result, frames, playback.position)
+
+  const joinView = useMemo(
+    () => joinViewAt(result.steps, result.plan, playback.position),
+    [result, playback.position],
+  )
+  const stayedNested = useMemo(
+    () =>
+      result.joinAlgorithm === 'nested'
+        ? []
+        : result.plan.filter((node) => node.kind === 'join' && node.algorithm === 'nested'),
+    [result],
+  )
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = result.plan.find((node) => node.id === selectedId) ?? null
@@ -87,6 +101,7 @@ export function TheaterPlayer({ result, runId, autoplay }: TheaterPlayerProps) {
       )}
 
       <PlaybackBar playback={playback} total={total} />
+      <JoinView view={joinView} sources={result.sources} stayedNested={stayedNested} />
       <Stage result={result} view={view} playing={playback.playing} />
     </div>
   )

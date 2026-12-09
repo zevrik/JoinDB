@@ -33,6 +33,7 @@ function result(overrides: Partial<QueryJobResult> = {}): QueryJobResult {
     sources: [
       { alias: 'u', table: 'users', tableId: 't1', columns: ['id'], rowCount: 2, rows: [] },
     ],
+    joinAlgorithm: 'nested',
     durationMs: 1,
     ...overrides,
   }

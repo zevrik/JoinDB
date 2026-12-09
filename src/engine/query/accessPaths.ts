@@ -72,6 +72,7 @@ export function chooseAccessPaths(
   query: BoundQuery,
   data: readonly SourceData[],
   indexFor: IndexLookup,
+  { lookups = true }: { lookups?: boolean } = {},
 ): AccessPlan {
   const plan = scanEverything(query)
   let whereParts = conjuncts(query.where)
@@ -89,7 +90,8 @@ export function chooseAccessPaths(
     let best: { access: IndexAccess; estimate: number } | null = null
     for (const { condition, clause } of options) {
       const access = matchCondition(condition, clause, level, indexFor)
-      if (!access) continue
+      // A hash or merge join pairs rows itself; it reads its tables once, not per outer row.
+      if (!access || (!lookups && access.kind === 'lookup')) continue
       const estimate = estimateRows(access, env, query.sources.length)
       if (estimate === null) continue
       if (!best || estimate < best.estimate) best = { access, estimate }
@@ -113,7 +115,7 @@ export function chooseAccessPaths(
 }
 
 /** `a AND b AND c` as [a, b, c]. */
-function conjuncts(expr: BoundExpr | null): BoundExpr[] {
+export function conjuncts(expr: BoundExpr | null): BoundExpr[] {
   if (!expr) return []
   if (expr.kind === 'and') return [...conjuncts(expr.left), ...conjuncts(expr.right)]
   return [expr]
@@ -129,7 +131,7 @@ function rebuild(parts: BoundExpr[], original: BoundExpr | null): BoundExpr | nu
 }
 
 /** The sources an expression reads; -1 never appears. */
-function sourcesRead(expr: BoundExpr): Set<number> {
+export function sourcesRead(expr: BoundExpr): Set<number> {
   const found = new Set<number>()
   walk(expr, (node) => {
     if (node.kind === 'column') found.add(node.source)

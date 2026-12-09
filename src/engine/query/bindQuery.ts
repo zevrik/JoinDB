@@ -35,6 +35,8 @@ export type BoundQuery = {
   distinct: boolean
   limit: number | null
   offset: number
+  /** Bound subqueries of `inSubquery` expressions, by index. Each has one output. */
+  subqueries: BoundQuery[]
 }
 
 /** Functions and how many arguments each takes. */
@@ -51,6 +53,7 @@ export const FUNCTIONS: Record<string, { min: number; max: number }> = {
 /** Resolves table and column names against the schema and checks the query makes sense. */
 export function bindQuery(query: SelectQuery, schema: Schema): BoundQuery {
   const sources = bindSources(query, schema)
+  const subqueries = query.subqueries.map((subquery) => bindSubquery(subquery, schema, sources))
   const all = sources.length
 
   const bind = (expr: Expr, visible: number): BoundExpr =>
@@ -112,7 +115,30 @@ export function bindQuery(query: SelectQuery, schema: Schema): BoundQuery {
     distinct: query.distinct,
     limit: query.limit,
     offset: query.offset,
+    subqueries,
   }
+}
+
+/** A subquery runs on its own, once: it cannot read the outer query's rows. */
+function bindSubquery(query: SelectQuery, schema: Schema, outer: BoundSource[]): BoundQuery {
+  let bound: BoundQuery
+  try {
+    bound = bindQuery(query, schema)
+  } catch (error) {
+    const usesOuter = outer.some(
+      (source) => error instanceof QueryError && error.message.includes(`"${source.alias}`),
+    )
+    if (usesOuter) {
+      throw new QueryError(
+        'A subquery that reads the outer query’s tables is not supported yet. Write it as a JOIN.',
+      )
+    }
+    throw error
+  }
+  if (bound.outputs.length !== 1) {
+    throw new QueryError('The SELECT inside IN ( ) must return exactly one column.')
+  }
+  return bound
 }
 
 function bindSources(query: SelectQuery, schema: Schema): BoundSource[] {
@@ -290,6 +316,8 @@ function mapColumns(
       return { ...expr, operand: map(expr.operand) }
     case 'in':
       return { ...expr, operand: map(expr.operand), list: expr.list.map(map) }
+    case 'inSubquery':
+      return { ...expr, operand: map(expr.operand) }
     case 'between':
       return { ...expr, operand: map(expr.operand), low: map(expr.low), high: map(expr.high) }
     case 'function': {
@@ -332,6 +360,7 @@ function childrenOf(expr: BoundExpr): BoundExpr[] {
     case 'negate':
     case 'not':
     case 'isNull':
+    case 'inSubquery':
       return [expr.operand]
     case 'and':
     case 'or':

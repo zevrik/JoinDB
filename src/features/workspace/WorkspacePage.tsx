@@ -15,12 +15,16 @@ const QueryTheater = lazy(() =>
 const CompareLab = lazy(() =>
   import('../compare').then((module) => ({ default: module.CompareLab })),
 )
+const OptimizerLab = lazy(() =>
+  import('../optimizer').then((module) => ({ default: module.OptimizerLab })),
+)
 
 const TABS = [
   { id: 'schema', label: 'Schema' },
   { id: 'data', label: 'Data' },
   { id: 'queries', label: 'Queries' },
   { id: 'compare', label: 'Compare' },
+  { id: 'optimize', label: 'Optimize' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -93,6 +97,11 @@ export function WorkspacePage() {
         {tab === 'compare' && (
           <Suspense fallback={<FullPageStatus message="Loading Compare…" />}>
             <CompareLab onOpenSchema={() => setTab('schema')} />
+          </Suspense>
+        )}
+        {tab === 'optimize' && (
+          <Suspense fallback={<FullPageStatus message="Loading Optimizer…" />}>
+            <OptimizerLab onOpenSchema={() => setTab('schema')} />
           </Suspense>
         )}
       </main>

@@ -20,6 +20,8 @@ export type ExprOf<C> =
   | { kind: 'like'; operand: ExprOf<C>; pattern: ExprOf<C>; negated: boolean }
   | { kind: 'isNull'; operand: ExprOf<C>; negated: boolean }
   | { kind: 'in'; operand: ExprOf<C>; list: ExprOf<C>[]; negated: boolean }
+  /** `operand IN (SELECT …)`: `subquery` indexes the query's subqueries, which run once. */
+  | { kind: 'inSubquery'; operand: ExprOf<C>; subquery: number; negated: boolean }
   | { kind: 'between'; operand: ExprOf<C>; low: ExprOf<C>; high: ExprOf<C>; negated: boolean }
   | { kind: 'function'; name: string; args: ExprOf<C>[] }
   | { kind: 'aggregate'; name: AggregateName; arg: ExprOf<C> | null; distinct: boolean }
@@ -47,6 +49,8 @@ export type SelectQuery = {
   orderBy: OrderItem[]
   limit: number | null
   offset: number
+  /** Uncorrelated subqueries used by `inSubquery` expressions, by index. */
+  subqueries: SelectQuery[]
 }
 
 /**
@@ -64,14 +68,38 @@ export type Step =
   | { type: 'scan'; node: string; table: string; rowId: number }
   /** A WHERE or HAVING test on row `rowId` of that node's input. */
   | { type: 'filter'; node: string; rowId: number; passed: boolean; rows: SourceRows }
-  /** A search of index `index` for `key` (a range's first bound). The rows it finds follow as scans. */
+  /**
+   * A search of index `index` for `key` (a range's first bound); the rows it finds follow as scans.
+   * In a hash join, `index` names the hash table and the rows it finds follow as matches.
+   */
   | { type: 'probe'; node: string; index: string; key: Value }
   /** A join paired its `left`-th input row with row `right` of its table. `right` is -1 for a LEFT JOIN miss. */
   | { type: 'match'; node: string; left: number; right: number; rows: SourceRows }
   /** Result row `rowId` (final order) is ready. */
   | { type: 'emit'; node: string; rowId: number; rows: SourceRows }
+  /** Hash join: row `rowId` of `table` was read and put in the hash table under `key`. */
+  | { type: 'build'; node: string; table: string; rowId: number; key: Value }
+  /**
+   * Merge join: one input was sorted on its join key. `order` lists the first rows in sorted order
+   * (outer input positions, or inner row ids) and `keys` their keys, for the merge view.
+   */
+  | {
+      type: 'sort'
+      node: string
+      side: 'outer' | 'inner'
+      count: number
+      order: number[]
+      keys: Value[]
+    }
 
 export type StepType = Step['type']
+
+/**
+ * How a join pairs rows. A nested loop reads the inner table again for every outer row; a hash join
+ * reads it once into a hash table and looks each outer row up; a merge join sorts both sides on the
+ * join key and walks them together. Hash and merge need an equality in ON.
+ */
+export type JoinAlgorithm = 'nested' | 'hash' | 'merge'
 
 export type Cost = {
   /** Base-table rows read, counting every re-read by a nested loop. */
@@ -92,6 +120,7 @@ export type PlanNodeKind =
   | 'sort'
   | 'limit'
   | 'project'
+  | 'subquery'
 
 /** One operator, listed in execution order. `inputs` are node ids, for drawing a tree later. */
 export type PlanNode = {
@@ -100,6 +129,8 @@ export type PlanNode = {
   label: string
   detail: string | null
   inputs: string[]
+  /** How a join node pairs rows. */
+  algorithm?: JoinAlgorithm
 }
 
 /** Rows a plan node took in and passed on. A join's input is the inner rows it tested. */

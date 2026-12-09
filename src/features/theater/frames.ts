@@ -64,7 +64,17 @@ export function buildFrames(steps: readonly Step[], aliases: readonly string[]):
         emitted += 1
         markRows(step.rows, 'matched')
         break
+      case 'build': {
+        // A hash join reads its table once, into the hash table: no inner loop to end.
+        const source = sourceOf.get(step.table) ?? -1
+        if (source >= 0) {
+          cursors[source] = step.rowId
+          marks.push({ source, rowId: step.rowId, tone: 'scanned' })
+        }
+        break
+      }
       case 'probe':
+      case 'sort':
         break
     }
     return { step, marks, cursors: [...cursors], emitted }

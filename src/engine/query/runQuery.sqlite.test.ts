@@ -1,10 +1,10 @@
-import initSqlJs, { type Database, type SqlJsStatic, type SqlValue } from 'sql.js'
+import type { Database } from 'sql.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { sequentialIds } from '../../test/ids'
 import { generateDataset } from '../data/generateDataset'
 import type { Dataset, Value } from '../data/types'
+import { loadIntoSqlite, normalizeRows, sortRows } from '../../test/sqlite'
 import { EXAMPLE_SCHEMA_SQL } from '../schema/exampleSchema'
-import { generateSchemaSql } from '../schema/generateSchemaSql'
 import { parseSchemaSql } from '../schema/parseSchemaSql'
 import type { Schema } from '../schema/types'
 import type { IndexDef } from '../index/types'
@@ -104,6 +104,41 @@ const QUERIES: { name: string; sql: string; ordered?: boolean }[] = [
     sql: 'SELECT a.id, b.id FROM customers a JOIN customers b ON b.id = a.id + 1 WHERE a.id < 20',
   },
   {
+    name: 'IN subquery',
+    sql: 'SELECT id, customer_id FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE id % 3 = 0)',
+  },
+  {
+    name: 'NOT IN subquery that returns a NULL keeps nothing',
+    sql: 'SELECT id FROM customers WHERE id NOT IN (SELECT NULLIF(customer_id, 5) FROM orders)',
+  },
+  {
+    name: 'NOT IN subquery without NULLs',
+    sql: 'SELECT id FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)',
+  },
+  {
+    name: 'nested IN subqueries',
+    sql: `SELECT id FROM customers WHERE id IN (
+      SELECT customer_id FROM orders WHERE id IN (SELECT order_id FROM order_items WHERE quantity > 2))`,
+  },
+  {
+    name: 'IN subquery with ORDER BY and LIMIT',
+    sql: 'SELECT id FROM orders WHERE customer_id IN (SELECT id FROM customers ORDER BY id DESC LIMIT 5)',
+  },
+  {
+    name: 'IN subquery in a join condition',
+    sql: `SELECT c.id, o.id FROM customers c
+      JOIN orders o ON o.customer_id = c.id AND o.status IN (SELECT status FROM orders WHERE id <= 3)`,
+  },
+  {
+    name: 'IN subquery over a join',
+    sql: `SELECT id FROM products WHERE id IN (
+      SELECT oi.product_id FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'paid')`,
+  },
+  {
+    name: 'a doubled quote inside a string is one quote',
+    sql: "SELECT id, full_name, 'it''s' FROM customers WHERE full_name LIKE '%''%' OR id < 3",
+  },
+  {
     name: 'concatenation',
     sql: "SELECT full_name || ' <' || email || '>' FROM customers WHERE id < 5",
   },
@@ -159,7 +194,6 @@ const INDEX_QUERIES: { name: string; sql: string; ordered?: boolean }[] = [
 let schema: Schema
 let dataset: Dataset
 let db: Database
-let SQL: SqlJsStatic
 
 beforeAll(async () => {
   const parsed = parseSchemaSql(EXAMPLE_SCHEMA_SQL, sequentialIds())
@@ -174,50 +208,12 @@ beforeAll(async () => {
     [byName('reviews')]: 120,
   }
   dataset = generateDataset(schema, { seed: 5, rowCounts, generators: {} }).dataset
-  SQL = await initSqlJs()
-  db = loadIntoSqlite(schema, dataset)
+  db = await loadIntoSqlite(schema, dataset)
 })
 
-function loadIntoSqlite(schema: Schema, dataset: Dataset): Database {
-  const database = new SQL.Database()
-  database.run(generateSchemaSql(schema))
-  for (const data of dataset.tables) {
-    const table = schema.tables.find((candidate) => candidate.id === data.tableId)
-    if (!table) continue
-    const marks = table.columns.map(() => '?').join(', ')
-    const insert = database.prepare(
-      `INSERT INTO ${table.name} (${table.columns.map((c) => c.name).join(', ')}) VALUES (${marks})`,
-    )
-    for (let row = 0; row < data.rowCount; row += 1) {
-      insert.run(table.columns.map((column) => toSql(data.columns[column.id]?.[row] ?? null)))
-    }
-    insert.free()
-  }
-  return database
-}
-
-function toSql(value: Value): SqlValue {
-  return typeof value === 'boolean' ? (value ? 1 : 0) : value
-}
-
-/** SQLite has no booleans and stores floats with full precision; compare on common ground. */
-function normalize(rows: readonly (readonly (Value | SqlValue)[])[]): (string | number | null)[][] {
-  return rows.map((row) =>
-    row.map((value) => {
-      if (typeof value === 'boolean') return value ? 1 : 0
-      if (typeof value === 'number') return Number(value.toPrecision(12))
-      if (value instanceof Uint8Array) return String(value)
-      return value
-    }),
-  )
-}
-
-const sortRows = (rows: (string | number | null)[][]) =>
-  [...rows].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))
-
 function expectSameAsSqlite(engineRows: readonly Value[][], sql: string, ordered = false) {
-  const engine = normalize(engineRows)
-  const sqlite = normalize(db.exec(sql)[0]?.values ?? [])
+  const engine = normalizeRows(engineRows)
+  const sqlite = normalizeRows(db.exec(sql)[0]?.values ?? [])
   if (ordered) expect(engine).toEqual(sqlite)
   else expect(sortRows(engine)).toEqual(sortRows(sqlite))
 }
@@ -251,8 +247,83 @@ describe('with an index on every column, runQuery still matches SQLite', () => {
   })
 })
 
+/** Joins on keys of mixed types, duplicates and NULLs, where hash and merge joins could slip. */
+const JOIN_QUERIES: { name: string; sql: string; ordered?: boolean }[] = [
+  {
+    name: 'join: numeric text key against numbers',
+    sql: "SELECT a.id, b.id FROM customers a JOIN customers b ON b.id = a.id || '' WHERE a.id < 30",
+  },
+  {
+    name: 'join: duplicate keys on both sides',
+    sql: 'SELECT a.id, b.id FROM orders a JOIN orders b ON b.status = a.status WHERE a.id < 20',
+  },
+  {
+    name: 'join: computed key on the outer side',
+    sql: 'SELECT a.id, b.id FROM customers a JOIN customers b ON b.id = a.id + 1',
+  },
+  {
+    name: 'join: LEFT JOIN with NULL keys',
+    sql: 'SELECT c.id, o.id FROM customers c LEFT JOIN orders o ON o.customer_id = NULLIF(c.id, 3)',
+  },
+  {
+    name: 'join: hashed join then a LIMIT',
+    sql: 'SELECT o.id, oi.product_id FROM orders o JOIN order_items oi ON oi.order_id = o.id LIMIT 15',
+  },
+]
+
+const ALGORITHMS = ['hash', 'merge'] as const
+const ALL_QUERIES = [...QUERIES, ...INDEX_QUERIES, ...JOIN_QUERIES]
+
+describe.each(ALGORITHMS)('with %s joins, runQuery still matches SQLite', (joinAlgorithm) => {
+  it.each(ALL_QUERIES)('$name', ({ sql, ordered }) => {
+    // LIMIT without ORDER BY may keep different rows; only the count is defined.
+    const run = runQuery(sql, schema, dataset, { joinAlgorithm })
+    if (/LIMIT/.test(sql) && !/ORDER BY/.test(sql)) {
+      expect(run.rows).toHaveLength(db.exec(sql)[0]?.values.length ?? 0)
+    } else expectSameAsSqlite(run.rows, sql, ordered)
+  })
+
+  it.each(ALL_QUERIES)('$name, with an index on every column', ({ sql, ordered }) => {
+    const run = runQuery(sql, schema, dataset, { joinAlgorithm, indexes: everyColumn() })
+    if (/LIMIT/.test(sql) && !/ORDER BY/.test(sql)) {
+      expect(run.rows).toHaveLength(db.exec(sql)[0]?.values.length ?? 0)
+    } else expectSameAsSqlite(run.rows, sql, ordered)
+  })
+})
+
+describe('nested loop joins on the extra join queries', () => {
+  it.each(JOIN_QUERIES.filter(({ sql }) => !/LIMIT/.test(sql)))('$name', ({ sql, ordered }) => {
+    expectSameAsSqlite(runQuery(sql, schema, dataset).rows, sql, ordered)
+  })
+})
+
+describe('hash and merge joins do less work than nested loops', () => {
+  it('reads each table once for the 3-table join', () => {
+    const nested = runQuery(THREE_TABLE_JOIN, schema, dataset, { maxRecordedSteps: 0 })
+    for (const joinAlgorithm of ALGORITHMS) {
+      const run = runQuery(THREE_TABLE_JOIN, schema, dataset, {
+        joinAlgorithm,
+        maxRecordedSteps: 0,
+      })
+      // 60 customers + 150 orders + 300 order items, each read once.
+      expect(run.cost.rowsExamined).toBe(510)
+      expect(run.cost.rowsExamined * 50).toBeLessThan(nested.cost.rowsExamined)
+      expect(run.plan.filter((node) => node.algorithm === joinAlgorithm)).toHaveLength(2)
+    }
+  })
+
+  it('keeps a join with no equality as a nested loop', () => {
+    const sql = 'SELECT a.id, b.id FROM customers a JOIN customers b ON b.id > a.id WHERE a.id < 5'
+    const run = runQuery(sql, schema, dataset, { joinAlgorithm: 'hash' })
+    expect(run.plan.find((node) => node.kind === 'join')).toMatchObject({
+      label: 'Nested loop join',
+      algorithm: 'nested',
+    })
+  })
+})
+
 describe("the theater's watchable size", () => {
-  it('records the whole 3-table join at 20 rows per table, and it matches SQLite', () => {
+  it('records the whole 3-table join at 20 rows per table, and it matches SQLite', async () => {
     const rowCounts = Object.fromEntries(schema.tables.map((table) => [table.id, 20]))
     const small = generateDataset(schema, { seed: 5, rowCounts, generators: {} }).dataset
     const run = runQuery(THREE_TABLE_JOIN, schema, small)
@@ -260,8 +331,10 @@ describe("the theater's watchable size", () => {
     expect(run.steps.filter((step) => step.type === 'emit')).toHaveLength(run.rows.length)
     expect(run.rows.length).toBeGreaterThan(0)
 
-    const sqlite = loadIntoSqlite(schema, small)
-    expect(normalize(run.rows)).toEqual(normalize(sqlite.exec(THREE_TABLE_JOIN)[0]?.values ?? []))
+    const sqlite = await loadIntoSqlite(schema, small)
+    expect(normalizeRows(run.rows)).toEqual(
+      normalizeRows(sqlite.exec(THREE_TABLE_JOIN)[0]?.values ?? []),
+    )
     sqlite.close()
   })
 })

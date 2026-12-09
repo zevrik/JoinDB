@@ -53,7 +53,11 @@ const describeStep = (step: Step) => {
     case 'emit':
       return `emit #${step.rowId}`
     case 'probe':
-      return 'probe'
+      return `probe ${String(step.key)}`
+    case 'build':
+      return `build ${step.table}#${step.rowId} under ${String(step.key)}`
+    case 'sort':
+      return `sort ${step.side} ${step.order.join(',')}`
   }
 }
 
@@ -215,5 +219,102 @@ describe('executeQuery step log', () => {
     })
     const planIds = new Set(result.plan.map((node) => node.id))
     expect(result.steps.every((step) => planIds.has(step.node))).toBe(true)
+  })
+})
+
+describe('hash and merge join step logs', () => {
+  const sql = 'SELECT u.name, p.title FROM users u LEFT JOIN posts p ON p.user_id = u.id'
+
+  it('builds a hash table from one pass, then probes it once per outer row', () => {
+    const result = run(sql, { joinAlgorithm: 'hash' })
+    expect(result.steps.map(describeStep)).toEqual([
+      'build p#0 under 1',
+      'build p#1 under 1',
+      'build p#2 under 2',
+      'scan u#0',
+      'probe 1',
+      'match 0+0',
+      'emit #0',
+      'match 0+1',
+      'emit #1',
+      'scan u#1',
+      'probe 2',
+      'match 1+2',
+      'emit #2',
+      'scan u#2',
+      'probe 3',
+      'match 2+-1',
+      'emit #3',
+    ])
+    // Each table read once: 3 posts into the hash table, 3 users.
+    expect(result.cost.rowsExamined).toBe(6)
+    expect(result.plan.find((node) => node.id === 'join:1')?.label).toBe('Hash left join')
+  })
+
+  it('sorts both sides on the key, then walks them together', () => {
+    const result = run(sql, { joinAlgorithm: 'merge' })
+    expect(result.steps.map(describeStep)).toEqual([
+      'scan p#0',
+      'scan p#1',
+      'scan p#2',
+      'scan u#0',
+      'scan u#1',
+      'scan u#2',
+      'sort outer 0,1,2',
+      'sort inner 0,1,2',
+      'match 0+0',
+      'emit #0',
+      'match 0+1',
+      'emit #1',
+      'match 1+2',
+      'emit #2',
+      'match 2+-1',
+      'emit #3',
+    ])
+    expect(result.rows).toEqual(run(sql).rows)
+    expect(result.cost.rowsExamined).toBe(6)
+  })
+
+  it('leaves a NULL key unmatched in both algorithms', () => {
+    const withNull = datasetOf({
+      users: { id: [1, null], name: ['ada', 'nul'] },
+      posts: { id: [10, 11], user_id: [null, 1], title: ['x', 'y'] },
+    })
+    for (const joinAlgorithm of ['hash', 'merge'] as const) {
+      const result = runQuery(sql, schema, withNull, { joinAlgorithm })
+      expect(result.rows).toEqual([
+        ['ada', 'y'],
+        ['nul', null],
+      ])
+    }
+  })
+})
+
+describe('IN subqueries', () => {
+  it('runs the subquery once and charges its work to the query', () => {
+    const result = run(
+      'SELECT title FROM posts WHERE user_id IN (SELECT id FROM users WHERE id < 2)',
+    )
+    expect(result.rows).toEqual([['a'], ['b']])
+    // 3 users read and tested once, then 3 posts each checked against the 1-value list.
+    expect(result.cost).toMatchObject({ rowsExamined: 6, comparisons: 6 })
+    expect(result.plan.find((node) => node.id === 'subquery:0')).toMatchObject({
+      kind: 'subquery',
+      detail: 'id from users',
+    })
+    expect(result.plan.find((node) => node.id === 'filter:where')?.inputs).toContain('subquery:0')
+    expect(result.nodeStats['subquery:0']).toEqual({ rowsIn: 3, rowsOut: 1 })
+  })
+
+  it('explains what it cannot run', () => {
+    expect(() =>
+      run(
+        'SELECT u.name FROM users u WHERE u.id IN (SELECT p.user_id FROM posts p WHERE p.id = u.id)',
+      ),
+    ).toThrow(/reads the outer query’s tables/)
+    expect(() => run('SELECT name FROM users WHERE id IN (SELECT id, title FROM posts)')).toThrow(
+      'The SELECT inside IN ( ) must return exactly one column.',
+    )
+    expect(() => run('SELECT (SELECT 1) FROM users')).toThrow(/Only IN \(SELECT …\) subqueries/)
   })
 })

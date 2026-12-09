@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DataConfig } from '../../engine/data/types'
 import type { IndexDef } from '../../engine/index/types'
+import type { JoinAlgorithm } from '../../engine/query/types'
 import { EXAMPLE_SCHEMA_SQL } from '../../engine/schema/exampleSchema'
 import { EMPTY_SCHEMA, type Schema } from '../../engine/schema/types'
 import { installLayoutMocks } from '../../test/layoutMocks'
@@ -21,8 +22,14 @@ vi.mock('../../workers/queryWorkerClient', async () => {
   const { JobError } = await import('../../workers/jobClient')
   return {
     createQueryWorkerClient: () => ({
-      run: (schema: Schema, config: DataConfig, sql: string, indexes: IndexDef[]) => {
-        const response = runQueryJob({ id: 1, schema, config, sql, indexes })
+      run: (
+        schema: Schema,
+        config: DataConfig,
+        sql: string,
+        indexes: IndexDef[],
+        joinAlgorithm?: JoinAlgorithm,
+      ) => {
+        const response = runQueryJob({ id: 1, schema, config, sql, indexes, joinAlgorithm })
         if (!response.ok) return Promise.reject(new JobError(response.message, response.line))
         jobs.results.push(response.result)
         return Promise.resolve(response.result)
@@ -173,6 +180,55 @@ describe('QueryTheater', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove index on orders.customer_id' }))
     })
     expect(await screen.findByRole('button', { name: /^Scan orders/ })).toBeTruthy()
+  })
+
+  it('runs the same join as a hash join and a merge join, with their own views', async () => {
+    schemaStore.getState().loadSql(EXAMPLE_SCHEMA_SQL)
+    const nested = await runExampleJoin()
+    expect(screen.queryByRole('region', { name: 'Hash table' })).toBeNull()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Hash join' }))
+    })
+    const hash = jobs.results.at(-1)
+    if (!hash || hash === nested) throw new Error('Switching the algorithm did not run again')
+    expect(hash.joinAlgorithm).toBe('hash')
+    expect(hash.rows).toEqual(nested.rows)
+    expect(hash.cost.rowsExamined).toBeLessThan(nested.cost.rowsExamined)
+    expect(await screen.findAllByRole('button', { name: /^Hash join/ })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to start' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }))
+    // The run starts by filing the joined table's rows in its hash table.
+    expect(hash.steps.slice(0, 2).map((step) => step.type)).toEqual(['build', 'build'])
+    expect(screen.getByRole('region', { name: 'Hash table' }).textContent).toMatch(
+      /2 rows of oi filed/,
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Merge join' }))
+    })
+    const merge = jobs.results.at(-1)
+    expect(merge?.joinAlgorithm).toBe('merge')
+    expect(merge?.rows.length).toBe(nested.rows.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to end' }))
+    const lanes = screen.getByRole('region', { name: 'Merge join' })
+    expect(within(lanes).getAllByRole('list')).toHaveLength(2)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('says when a join stays a nested loop', async () => {
+    schemaStore.getState().loadSql(EXAMPLE_SCHEMA_SQL)
+    theaterStore.getState().setJoinAlgorithm('hash')
+    theaterStore
+      .getState()
+      .setSql('SELECT c.id, o.id FROM customers c JOIN orders o ON o.customer_id < c.id')
+    await runExampleJoin()
+    expect(screen.getByRole('note').textContent).toMatch(
+      /The join with orders o stays a nested loop/,
+    )
+    expect(screen.queryByRole('region', { name: 'Hash table' })).toBeNull()
   })
 
   it('shows the line of a query error', async () => {

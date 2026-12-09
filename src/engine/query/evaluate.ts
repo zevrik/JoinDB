@@ -15,6 +15,9 @@ import {
 /** Column data for one FROM source: one array per column id. */
 export type SourceData = { rowCount: number; columns: Record<string, Value[]> }
 
+/** The data a query reads: its FROM sources, and its subqueries' own data. */
+export type QueryData = { sources: SourceData[]; subqueries: QueryData[] }
+
 export type EvalRow = {
   /** Base-table row id per source; -1 for the missing side of a LEFT JOIN. */
   tuple: readonly number[]
@@ -28,6 +31,8 @@ export type EvalEnv = {
   data: readonly SourceData[]
   /** Called once per comparison, so the cost counters reflect real work. */
   countComparison: () => void
+  /** The values each subquery returned, by index. */
+  subqueryValues?: readonly (readonly Value[])[]
 }
 
 export function evaluate(expr: BoundExpr, row: EvalRow, env: EvalEnv): Value {
@@ -88,7 +93,16 @@ export function evaluate(expr: BoundExpr, row: EvalRow, env: EvalEnv): Value {
       env.countComparison()
       return (run(expr.operand) === null) !== expr.negated
     case 'in':
-      return evaluateIn(expr, run, env)
+      return evaluateIn(expr.negated, run(expr.operand), expr.list, run, env)
+    case 'inSubquery':
+      // The subquery's rows are an IN list, checked one value at a time like a written list.
+      return evaluateIn(
+        expr.negated,
+        run(expr.operand),
+        env.subqueryValues?.[expr.subquery] ?? [],
+        (value) => value,
+        env,
+      )
     case 'between': {
       const value = run(expr.operand)
       env.countComparison()
@@ -108,21 +122,23 @@ function and3(a: Truth, b: Truth): Truth {
   return a === null || b === null ? null : true
 }
 
-function evaluateIn(
-  expr: Extract<BoundExpr, { kind: 'in' }>,
-  run: (inner: BoundExpr) => Value,
+/** IN over a list; items are evaluated one at a time, stopping at the first match. */
+function evaluateIn<T>(
+  negated: boolean,
+  value: Value,
+  items: readonly T[],
+  valueOf: (item: T) => Value,
   env: EvalEnv,
 ): Value {
-  const value = run(expr.operand)
   if (value === null) return null
   let sawNull = false
-  for (const item of expr.list) {
+  for (const item of items) {
     env.countComparison()
-    const candidate = run(item)
+    const candidate = valueOf(item)
     if (candidate === null) sawNull = true
-    else if (compareNonNull(value, candidate) === 0) return !expr.negated
+    else if (compareNonNull(value, candidate) === 0) return !negated
   }
-  return sawNull ? null : expr.negated
+  return sawNull ? null : negated
 }
 
 function applyFunction(name: string, args: Value[], env: EvalEnv): Value {
