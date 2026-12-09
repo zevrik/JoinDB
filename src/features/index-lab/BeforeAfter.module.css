@@ -1,0 +1,73 @@
+.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.metric {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.metricHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.change {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rowLabel {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.track {
+  height: 10px;
+}
+
+/* A thin bar from a square baseline to a rounded data end. */
+.bar {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-chart-bar);
+}
+
+.bar[data-series='before'] {
+  background: var(--color-border);
+}
+
+.value {
+  min-width: 4rem;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
