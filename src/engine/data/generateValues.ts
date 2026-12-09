@@ -2,6 +2,7 @@ import { base, en, Faker } from '@faker-js/faker'
 import { isNumericAffinity, type TypeAffinity } from './columnTypes'
 import { DEFAULT_DATE_RANGE } from './defaults'
 import { FAKE_PRESETS, withSuffix } from './fakePresets'
+import { ownEntry } from './ownEntry'
 import { sampleDistinct, type Random } from './random'
 import type { FakePreset, GeneratorSpec, Value } from './types'
 
@@ -155,7 +156,15 @@ function booleanValues(context: ValueContext): GeneratedValues {
 function fakeValues(preset: FakePreset, context: ValueContext): GeneratedValues {
   const faker = new Faker({ locale: [en, base] })
   faker.seed(context.random.uint32())
-  const { generate } = FAKE_PRESETS[preset]
+  // The preset name comes from saved settings: only a real preset may pick the function to call.
+  const definition = ownEntry(FAKE_PRESETS, preset)
+  if (!definition) {
+    return {
+      values: Array.from({ length: context.count }, () => null),
+      problem: `unknown fake data preset "${String(preset)}"`,
+    }
+  }
+  const { generate } = definition
   const values: Value[] = []
   const seen = new Set<string>()
 

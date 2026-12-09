@@ -4,6 +4,7 @@ import type { Column, Schema, Table } from '../schema/types'
 import { typeAffinity } from './columnTypes'
 import { resolveGenerator, resolveRowCount } from './defaults'
 import { generateValues } from './generateValues'
+import { emptyRecord, ownEntry } from './ownEntry'
 import { createRandom, sampleDistinct, shuffle, type Random } from './random'
 import type { DataConfig, DataIssue, Dataset, Skew, TableData, Value } from './types'
 import { valueKey } from './valueKey'
@@ -33,9 +34,12 @@ export function generateDataset(schema: Schema, config: DataConfig): GenerateRes
 type ParentPool = { values: Value[] } | { problem: string }
 
 class TableFiller {
-  private readonly columns: Record<string, Value[]> = {}
-  /** Re-draws one foreign key value; used to escape duplicate composite keys. */
-  private readonly redraw = new Map<string, () => Value>()
+  private readonly columns = emptyRecord<Value[]>()
+  /**
+   * Re-draws one foreign key value; used to escape duplicate composite keys. Kept beside its column
+   * rather than looked up by id, so no user-supplied string ever picks the function to call.
+   */
+  private readonly redraws: { column: Column; draw: () => Value }[] = []
   private readonly primaryKey: Column[]
   private readonly table: Table
   private readonly schema: Schema
@@ -114,7 +118,7 @@ class TableFiller {
   }
 
   private fillPlain(column: Column, rowCount: number): void {
-    const spec = resolveGenerator(this.table, column, this.config.generators[column.id])
+    const spec = resolveGenerator(this.table, column, ownEntry(this.config.generators, column.id))
     if (spec.kind === 'foreignKey') return
     const result = generateValues(spec, {
       count: rowCount,
@@ -127,7 +131,7 @@ class TableFiller {
   }
 
   private fillForeignKey(column: Column, rowCount: number): void {
-    const spec = resolveGenerator(this.table, column, this.config.generators[column.id])
+    const spec = resolveGenerator(this.table, column, ownEntry(this.config.generators, column.id))
     const skew: Skew = spec.kind === 'foreignKey' ? spec.skew : 'even'
     const random = this.random(column)
     const pool = this.parentPool(column)
@@ -149,7 +153,7 @@ class TableFiller {
 
     const draw = foreignKeyDraw(values, skew, random)
     this.columns[column.id] = Array.from({ length: rowCount }, draw)
-    this.redraw.set(column.id, draw)
+    this.redraws.push({ column, draw })
   }
 
   /** The values a foreign key may take: the referenced column of an already filled table. */
@@ -177,10 +181,9 @@ class TableFiller {
    */
   private dedupeCompositeKey(rowCount: number): number {
     const keyColumns = this.primaryKey.map((column) => this.columns[column.id] ?? [])
-    const redraws = this.primaryKey.flatMap((column) => {
-      const draw = this.redraw.get(column.id)
-      const values = this.columns[column.id]
-      return draw && values ? [{ draw, values }] : []
+    const redraws = this.redraws.flatMap(({ column, draw }) => {
+      const values = this.primaryKey.includes(column) ? this.columns[column.id] : undefined
+      return values ? [{ draw, values }] : []
     })
     const keyOf = (row: number) =>
       keyColumns.map((values) => valueKey(values[row] ?? null)).join('\u0001')

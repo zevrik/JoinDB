@@ -1,5 +1,6 @@
 import type { Column, Table } from '../schema/types'
 import { typeAffinity } from './columnTypes'
+import { ownEntry } from './ownEntry'
 import {
   DEFAULT_ROW_COUNT,
   MAX_ROWS,
@@ -110,5 +111,5 @@ export function clampRowCount(count: number): number {
 }
 
 export function resolveRowCount(rowCounts: Record<string, number>, tableId: string): number {
-  return clampRowCount(rowCounts[tableId] ?? DEFAULT_ROW_COUNT)
+  return clampRowCount(ownEntry(rowCounts, tableId) ?? DEFAULT_ROW_COUNT)
 }

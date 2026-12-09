@@ -241,6 +241,68 @@ describe('generateDataset', () => {
   })
 })
 
+describe('generateDataset with untrusted settings', () => {
+  // Settings will arrive from share links: ids and names must never reach built-in properties.
+  const column = (id: string, name: string, extra: Partial<Column> = {}): Column => ({
+    id,
+    name,
+    dataType: 'INTEGER',
+    primaryKey: false,
+    unique: false,
+    notNull: false,
+    defaultValue: null,
+    references: null,
+    ...extra,
+  })
+
+  it('treats ids that match built-in object properties as plain ids', () => {
+    const schema: Schema = {
+      tables: [
+        {
+          id: 'toString',
+          name: 'parent',
+          columns: [column('constructor', 'id', { primaryKey: true })],
+        },
+        {
+          id: '__proto__',
+          name: 'child',
+          columns: [
+            column('hasOwnProperty', 'parent_id', {
+              primaryKey: true,
+              references: { table: 'parent', column: 'id' },
+            }),
+            column('__proto__', 'note'),
+            column('valueOf', 'other_id', {
+              primaryKey: true,
+              references: { table: 'parent', column: 'id' },
+            }),
+          ],
+        },
+      ],
+    }
+    const config: DataConfig = { seed: 1, rowCounts: {}, generators: {} }
+    const { dataset, issues } = generateDataset(schema, config)
+    expect(issues.filter((issue) => issue.severity === 'error')).toEqual([])
+    expect(validateDataset(schema, dataset)).toEqual([])
+    expect(dataset.tables.map((table) => table.rowCount)).toEqual([1000, 1000])
+  })
+
+  it('reports an unknown faker preset instead of calling whatever the name points at', () => {
+    const schema = parse('CREATE TABLE t (label TEXT);')
+    const generators = {
+      't.label': { kind: 'fake', preset: 'toString' } as unknown as GeneratorSpec,
+    }
+    const { dataset, issues } = generateDataset(
+      schema,
+      configFor(schema, { rows: { t: 3 }, generators }),
+    )
+    const labels = values(schema, dataset.tables, 't.label')
+    expect(labels.length).toBeGreaterThan(0)
+    expect(labels.every((label) => label === null)).toBe(true)
+    expect(issues[0]?.message).toMatch(/unknown fake data preset "toString"/)
+  })
+})
+
 describe('generateDataset cross-checked against SQLite', () => {
   it('inserts every generated row into SQLite with foreign keys enforced', async () => {
     const SQL = await initSqlJs()

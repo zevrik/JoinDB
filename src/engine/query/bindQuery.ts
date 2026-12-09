@@ -1,3 +1,4 @@
+import { ownEntry } from '../data/ownEntry'
 import { sameIdentifier } from '../schema/identifiers'
 import type { Schema } from '../schema/types'
 import { formatColumnName, formatExpr } from './formatExpr'
@@ -292,7 +293,7 @@ function mapColumns(
     case 'between':
       return { ...expr, operand: map(expr.operand), low: map(expr.low), high: map(expr.high) }
     case 'function': {
-      const arity = FUNCTIONS[expr.name]
+      const arity = ownEntry(FUNCTIONS, expr.name)
       if (!arity)
         throw new QueryError(
           `Unknown function ${expr.name}(). Supported: ${Object.keys(FUNCTIONS).join(', ')}.`,

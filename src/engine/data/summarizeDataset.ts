@@ -1,5 +1,6 @@
 import type { Schema } from '../schema/types'
 import { resolveGenerator } from './defaults'
+import { ownEntry } from './ownEntry'
 import type { DataConfig, Dataset, GeneratorKind, Value } from './types'
 
 export type Bar = { label: string; count: number }
@@ -54,7 +55,7 @@ export function summarizeDataset(
       columnIds.map((id) => data.columns[id]?.[row] ?? null),
     )
     const columns = table.columns.map((column) => {
-      const generator = resolveGenerator(table, column, config.generators[column.id]).kind
+      const generator = resolveGenerator(table, column, ownEntry(config.generators, column.id)).kind
       return summarizeColumn(column.id, generator, data.columns[column.id] ?? [])
     })
     return [

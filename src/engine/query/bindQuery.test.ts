@@ -63,6 +63,7 @@ describe('bindQuery', () => {
     ['SELECT COUNT(MAX(id)) FROM orders', /cannot contain another aggregate/],
     ['SELECT id FROM orders HAVING id > 1', /HAVING needs GROUP BY/],
     ['SELECT SQRT(id) FROM orders', /Unknown function SQRT/],
+    ['SELECT constructor(id) FROM orders', /Unknown function CONSTRUCTOR/],
     ['SELECT id FROM orders ORDER BY 3', /ORDER BY 3 is out of range/],
   ])('rejects %s', (sql, message) => {
     expect(() => bind(sql)).toThrow(message)
