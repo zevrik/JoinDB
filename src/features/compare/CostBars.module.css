@@ -1,0 +1,129 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.summary,
+.note,
+.warning,
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+.warning {
+  color: var(--color-warning);
+}
+
+.error {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+  color: var(--color-danger);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-text);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+/* The winner is outlined and starred, so it never relies on colour alone. */
+.row[data-winner='true'] {
+  border-color: var(--color-text-muted);
+}
+
+.row[data-winner='true'] .rowLabel::after {
+  content: '★';
+  margin-left: 2px;
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--series);
+}
+
+.track {
+  height: 10px;
+}
+
+/* A thin bar from a square baseline to a rounded data end. */
+.bar {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--series);
+}
+
+/* A projected bar is hollow: drawn from smaller runs, not from a run on this data. */
+.row[data-projected='true'] .bar {
+  border: 2px dashed var(--series);
+  background: transparent;
+}
+
+.value {
+  min-width: 4.5rem;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

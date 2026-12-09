@@ -115,3 +115,15 @@ export class QueryError extends Error {
     this.line = line
   }
 }
+
+/** The query is valid but would do more work than the run allows: the data is too big for it. */
+export class WorkLimitError extends QueryError {
+  readonly limit: number
+  constructor(limit: number) {
+    super(
+      `This query needs more than ${limit.toLocaleString('en-US')} steps with nested loops. Lower the row counts in the Data tab, or add a more selective join.`,
+    )
+    this.name = 'WorkLimitError'
+    this.limit = limit
+  }
+}

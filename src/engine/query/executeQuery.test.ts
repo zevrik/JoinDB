@@ -4,7 +4,16 @@ import type { Dataset, Value } from '../data/types'
 import { parseSchemaSql } from '../schema/parseSchemaSql'
 import type { Schema } from '../schema/types'
 import { runQuery } from './runQuery'
-import type { Step } from './types'
+import { QueryError, WorkLimitError, type Step } from './types'
+
+function catchError(action: () => unknown): unknown {
+  try {
+    action()
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected an error')
+}
 
 const parsed = parseSchemaSql(
   `CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);
@@ -170,6 +179,16 @@ describe('executeQuery step log', () => {
     expect(() => run('SELECT * FROM users a, users b, users c', { maxWork: 10 })).toThrow(
       /needs more than 10 steps/,
     )
+  })
+
+  it('marks the work limit apart from SQL errors, so callers can offer smaller data', () => {
+    const limited = catchError(() =>
+      run('SELECT * FROM users a, users b, users c', { maxWork: 10 }),
+    )
+    expect(limited).toBeInstanceOf(WorkLimitError)
+    expect(limited).toBeInstanceOf(QueryError)
+    expect(limited).toMatchObject({ limit: 10 })
+    expect(catchError(() => run('SELECT nope FROM users'))).not.toBeInstanceOf(WorkLimitError)
   })
 
   it('runs a query without FROM once', () => {
