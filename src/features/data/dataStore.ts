@@ -1,7 +1,8 @@
+import { useMemo } from 'react'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import { clampRowCount } from '../../engine/data/defaults'
-import { MAX_SEED, type GeneratorSpec } from '../../engine/data/types'
+import { MAX_SEED, type DataConfig, type GeneratorSpec } from '../../engine/data/types'
 
 /** Only settings live here, never rows: the seed regenerates the same rows every time. */
 export type DataState = {
@@ -17,6 +18,8 @@ export type DataActions = {
   setSeed: (seed: number) => void
   newSeed: () => void
   setRowCount: (tableId: string, count: number) => void
+  /** Sets the same row count on several tables at once. */
+  setRowCounts: (tableIds: readonly string[], count: number) => void
   setGenerator: (columnId: string, spec: GeneratorSpec) => void
   selectTable: (tableId: string) => void
 }
@@ -43,6 +46,13 @@ export function createDataStore(nextSeed: () => number = randomSeed) {
     newSeed: () => set({ seed: clampSeed(nextSeed()) }),
     setRowCount: (tableId, count) =>
       set((state) => ({ rowCounts: { ...state.rowCounts, [tableId]: clampRowCount(count) } })),
+    setRowCounts: (tableIds, count) =>
+      set((state) => ({
+        rowCounts: {
+          ...state.rowCounts,
+          ...Object.fromEntries(tableIds.map((id) => [id, clampRowCount(count)])),
+        },
+      })),
     setGenerator: (columnId, spec) =>
       set((state) => ({ generators: { ...state.generators, [columnId]: spec } })),
     selectTable: (tableId) => set({ selectedTableId: tableId }),
@@ -54,4 +64,12 @@ export const dataStore = createDataStore()
 
 export function useDataStore<T>(selector: (state: DataStore) => T): T {
   return useStore(dataStore, selector)
+}
+
+/** The settings that regenerate the current dataset, stable between renders while unchanged. */
+export function useDataConfig(): DataConfig {
+  const seed = useDataStore((s) => s.seed)
+  const rowCounts = useDataStore((s) => s.rowCounts)
+  const generators = useDataStore((s) => s.generators)
+  return useMemo(() => ({ seed, rowCounts, generators }), [seed, rowCounts, generators])
 }

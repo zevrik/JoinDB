@@ -1,11 +1,10 @@
 import { useMemo } from 'react'
 import { Button } from '../../components/Button'
-import type { DataConfig } from '../../engine/data/types'
 import { orderByDependencies } from '../../engine/schema/generateSchemaSql'
 import { useSchemaStore } from '../schema'
 import styles from './DataForge.module.css'
 import { DataToolbar } from './DataToolbar'
-import { useDataStore } from './dataStore'
+import { useDataConfig, useDataStore } from './dataStore'
 import { TableDetail } from './TableDetail'
 import { TableList } from './TableList'
 import { useDataJob } from './useDataJob'
@@ -18,16 +17,11 @@ type DataForgeProps = {
 /** Phase 2: seeded, foreign-key-aware test data for the current schema. */
 export function DataForge({ onOpenSchema }: DataForgeProps) {
   const schema = useSchemaStore((s) => s.schema)
-  const seed = useDataStore((s) => s.seed)
-  const rowCounts = useDataStore((s) => s.rowCounts)
-  const generators = useDataStore((s) => s.generators)
+  const config = useDataConfig()
+  const { seed, rowCounts, generators } = config
   const selectedTableId = useDataStore((s) => s.selectedTableId)
   const { setSeed, newSeed, setRowCount, setGenerator, selectTable } = useDataStore((s) => s)
 
-  const config = useMemo<DataConfig>(
-    () => ({ seed, rowCounts, generators }),
-    [seed, rowCounts, generators],
-  )
   const job = useDataJob(schema, config)
   const tables = useMemo(() => orderByDependencies(schema.tables), [schema])
   const selected = tables.find((table) => table.id === selectedTableId) ?? tables[0]

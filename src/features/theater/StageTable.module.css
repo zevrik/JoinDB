@@ -1,0 +1,129 @@
+.card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.result .scroll {
+  max-height: 24rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.table th,
+.table td {
+  max-width: 12rem;
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.rowId {
+  width: 1%;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.null {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.row {
+  --tone: transparent;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  transition:
+    background-color var(--duration-fast) ease,
+    opacity var(--duration-base) ease;
+}
+
+.row[data-tone='scanned'] {
+  --tone: var(--color-scanned);
+}
+
+.row[data-tone='matched'] {
+  --tone: var(--color-matched);
+}
+
+.row[data-tone='discarded'] {
+  --tone: var(--color-discarded);
+  opacity: 0.45;
+}
+
+.row[data-current] {
+  background: color-mix(in srgb, var(--tone) 30%, transparent);
+}
+
+.row[data-cursor] td:first-child {
+  box-shadow: inset 3px 0 0 var(--tone, var(--color-scanned));
+}
+
+.gap td {
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}

@@ -1,16 +1,18 @@
-import nodeSqlParser from 'node-sql-parser/build/postgresql.js'
+import {
+  asArray,
+  asRecord,
+  asString,
+  PARSER_OPTIONS,
+  sqlParser,
+  toParseError,
+  type SqlParseError,
+} from '../parsing/sqlParser'
 import type { Column, ForeignKeyRef, IdFactory, Schema, Table } from './types'
 
-export type SchemaParseError = {
-  message: string
-  /** 1-based line of the problem, when the parser knows it. */
-  line: number | null
-}
+export type SchemaParseError = SqlParseError
 
 export type SchemaParseResult =
   { ok: true; schema: Schema; warnings: string[] } | { ok: false; error: SchemaParseError }
-
-const parser = new nodeSqlParser.Parser()
 
 /**
  * Parses `CREATE TABLE` statements into a schema. Other statements and unsupported constraints
@@ -19,7 +21,7 @@ const parser = new nodeSqlParser.Parser()
 export function parseSchemaSql(sql: string, createId: IdFactory): SchemaParseResult {
   let ast: unknown
   try {
-    ast = parser.astify(sql, { database: 'PostgresQL' })
+    ast = sqlParser.astify(sql, PARSER_OPTIONS)
   } catch (caught) {
     return { ok: false, error: toParseError(caught) }
   }
@@ -86,7 +88,7 @@ function parseColumn(def: Record<string, unknown>, createId: IdFactory): Column 
     primaryKey: isPresent(def.primary_key),
     unique: isPresent(def.unique),
     notNull: asRecord(def.nullable)?.type === 'not null',
-    defaultValue: hasDefault ? parser.exprToSQL(defaultNode, { database: 'PostgresQL' }) : null,
+    defaultValue: hasDefault ? sqlParser.exprToSQL(defaultNode, PARSER_OPTIONS) : null,
     references: parseReference(def.reference_definition),
   }
 }
@@ -157,34 +159,6 @@ function dataTypeToSql(definition: Record<string, unknown> | null): string {
 function columnRefName(value: unknown): string | null {
   const expr = asRecord(asRecord(asRecord(value)?.column)?.expr)
   return asString(expr?.value)
-}
-
-function toParseError(caught: unknown): SchemaParseError {
-  const error = asRecord(caught)
-  const location = asRecord(asRecord(error?.location)?.start)
-  const line = typeof location?.line === 'number' ? location.line : null
-  const message = asString(error?.message) ?? 'Could not parse the SQL.'
-  return { message: shortenParserMessage(message), line }
-}
-
-/** The parser lists every token it expected; keep the message readable. */
-function shortenParserMessage(message: string): string {
-  const found = /but (.+) found\.?$/.exec(message)
-  return found ? `Unexpected ${found[1]}.` : message
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
-}
-
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
 }
 
 /** The parser sets constraint keys to `null` or leaves them out when the constraint is absent. */

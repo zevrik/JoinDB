@@ -1,0 +1,27 @@
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.counter {
+  display: grid;
+  min-width: 8.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.counter dt {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.counter dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

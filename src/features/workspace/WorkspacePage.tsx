@@ -9,10 +9,14 @@ const SchemaStudio = lazy(() =>
   import('../schema').then((module) => ({ default: module.SchemaStudio })),
 )
 const DataForge = lazy(() => import('../data').then((module) => ({ default: module.DataForge })))
+const QueryTheater = lazy(() =>
+  import('../theater').then((module) => ({ default: module.QueryTheater })),
+)
 
 const TABS = [
   { id: 'schema', label: 'Schema' },
   { id: 'data', label: 'Data' },
+  { id: 'queries', label: 'Queries' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -67,13 +71,19 @@ export function WorkspacePage() {
         role="tabpanel"
         aria-labelledby={`tab-${tab}`}
       >
-        {tab === 'schema' ? (
+        {tab === 'schema' && (
           <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
             <SchemaStudio />
           </Suspense>
-        ) : (
+        )}
+        {tab === 'data' && (
           <Suspense fallback={<FullPageStatus message="Loading Data Forge…" />}>
             <DataForge onOpenSchema={() => setTab('schema')} />
+          </Suspense>
+        )}
+        {tab === 'queries' && (
+          <Suspense fallback={<FullPageStatus message="Loading Query Theater…" />}>
+            <QueryTheater onOpenSchema={() => setTab('schema')} />
           </Suspense>
         )}
       </main>

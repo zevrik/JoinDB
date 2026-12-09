@@ -14,6 +14,7 @@ vi.mock('../data', () => ({
     </button>
   ),
 }))
+vi.mock('../theater', () => ({ QueryTheater: () => <p>query theater</p> }))
 
 function renderPage(signOut = vi.fn(() => Promise.resolve())) {
   render(
@@ -41,6 +42,13 @@ describe('WorkspacePage', () => {
     // Data Forge can send the user back to the schema.
     fireEvent.click(await screen.findByRole('button', { name: 'data forge' }))
     expect(await screen.findByText('schema studio')).toBeTruthy()
+  })
+
+  it('opens the Query Theater', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Queries' }))
+    expect(screen.getByRole('tab', { name: 'Queries' }).getAttribute('aria-selected')).toBe('true')
+    expect(await screen.findByText('query theater')).toBeTruthy()
   })
 
   it('signs out', () => {
