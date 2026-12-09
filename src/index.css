@@ -24,6 +24,10 @@
   --color-matched: #3ecf8e;
   --color-discarded: #ef5f6b;
 
+  /* Charts: one series hue, checked for contrast on the dark surface. Not an execution colour. */
+  --color-chart-bar: #8f80ff;
+  --color-chart-bar-active: #b3a9ff;
+
   /* Spacing scale (4px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
