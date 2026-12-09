@@ -1,16 +1,25 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
 import { useAuth } from '../auth/useAuth'
 import styles from './WorkspacePage.module.css'
 
-// The studio pulls in CodeMirror, React Flow and the SQL parser; load it only after sign-in.
+// The studios pull in CodeMirror, React Flow, the SQL parser and faker; load them after sign-in.
 const SchemaStudio = lazy(() =>
   import('../schema').then((module) => ({ default: module.SchemaStudio })),
 )
+const DataForge = lazy(() => import('../data').then((module) => ({ default: module.DataForge })))
+
+const TABS = [
+  { id: 'schema', label: 'Schema' },
+  { id: 'data', label: 'Data' },
+] as const
+
+type TabId = (typeof TABS)[number]['id']
 
 export function WorkspacePage() {
   const { state, signOut } = useAuth()
+  const [tab, setTab] = useState<TabId>('schema')
   const user = state.status === 'signed-in' ? state.user : null
   const name = user?.displayName ?? user?.email ?? 'Signed in'
 
@@ -18,6 +27,22 @@ export function WorkspacePage() {
     <div className={styles.layout}>
       <header className={styles.header}>
         <span className={styles.brand}>JoinDB</span>
+        <div className={styles.tabs} role="tablist" aria-label="Workspace">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`tab-${item.id}`}
+              aria-selected={tab === item.id}
+              aria-controls="workspace-panel"
+              className={styles.tab}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
         <div className={styles.account}>
           {user?.photoURL && (
             <img
@@ -36,10 +61,21 @@ export function WorkspacePage() {
         </div>
       </header>
 
-      <main className={styles.main}>
-        <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
-          <SchemaStudio />
-        </Suspense>
+      <main
+        className={styles.main}
+        id="workspace-panel"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+      >
+        {tab === 'schema' ? (
+          <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
+            <SchemaStudio />
+          </Suspense>
+        ) : (
+          <Suspense fallback={<FullPageStatus message="Loading Data Forge…" />}>
+            <DataForge onOpenSchema={() => setTab('schema')} />
+          </Suspense>
+        )}
       </main>
     </div>
   )

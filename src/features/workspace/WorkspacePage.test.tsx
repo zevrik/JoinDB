@@ -5,27 +5,46 @@ import { makeAuthValue, signedIn } from '../../test/authTestUtils'
 import { AuthContext } from '../auth/authContext'
 import { WorkspacePage } from './WorkspacePage'
 
-// React Flow and CodeMirror need real layout APIs that jsdom lacks; the studio is tested on its own.
+// The studios need layout APIs and workers that jsdom lacks; each is tested on its own.
 vi.mock('../schema', () => ({ SchemaStudio: () => <p>schema studio</p> }))
+vi.mock('../data', () => ({
+  DataForge: ({ onOpenSchema }: { onOpenSchema: () => void }) => (
+    <button type="button" onClick={onOpenSchema}>
+      data forge
+    </button>
+  ),
+}))
+
+function renderPage(signOut = vi.fn(() => Promise.resolve())) {
+  render(
+    <AuthContext value={makeAuthValue({ state: signedIn(), signOut })}>
+      <WorkspacePage />
+    </AuthContext>,
+  )
+  return { signOut }
+}
 
 describe('WorkspacePage', () => {
   it('shows the signed-in user and loads the schema studio', async () => {
-    render(
-      <AuthContext value={makeAuthValue({ state: signedIn() })}>
-        <WorkspacePage />
-      </AuthContext>,
-    )
+    renderPage()
     expect(screen.getByText('Ada Lovelace')).toBeTruthy()
+    expect(await screen.findByText('schema studio')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Schema' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('switches between the Schema and Data tabs', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }))
+    expect(screen.getByRole('tab', { name: 'Data' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel', { name: 'Data' })).toBeTruthy()
+
+    // Data Forge can send the user back to the schema.
+    fireEvent.click(await screen.findByRole('button', { name: 'data forge' }))
     expect(await screen.findByText('schema studio')).toBeTruthy()
   })
 
   it('signs out', () => {
-    const signOut = vi.fn(() => Promise.resolve())
-    render(
-      <AuthContext value={makeAuthValue({ state: signedIn(), signOut })}>
-        <WorkspacePage />
-      </AuthContext>,
-    )
+    const { signOut } = renderPage()
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
     expect(signOut).toHaveBeenCalledOnce()
   })

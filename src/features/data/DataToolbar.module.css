@@ -1,0 +1,67 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.seed {
+  display: grid;
+  grid-template-columns: 9rem auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.seed button {
+  min-height: 2rem;
+}
+
+.status {
+  display: grid;
+  flex: 1 1 20rem;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.status p {
+  margin: 0;
+}
+
+.running {
+  color: var(--color-text-muted);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.valid {
+  color: var(--color-matched);
+}
+
+.invalid,
+.error {
+  color: var(--color-danger);
+}
+
+.issues {
+  display: grid;
+  gap: 2px;
+  max-height: 5.5rem;
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-y: auto;
+  color: var(--color-warning);
+}
+
+.issues [data-severity='error'] {
+  color: var(--color-danger);
+}
