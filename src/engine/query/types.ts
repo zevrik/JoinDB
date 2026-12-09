@@ -64,7 +64,7 @@ export type Step =
   | { type: 'scan'; node: string; table: string; rowId: number }
   /** A WHERE or HAVING test on row `rowId` of that node's input. */
   | { type: 'filter'; node: string; rowId: number; passed: boolean; rows: SourceRows }
-  /** An index lookup. Reserved for the Index Lab (Phase 4); not produced yet. */
+  /** A search of index `index` for `key` (a range's first bound). The rows it finds follow as scans. */
   | { type: 'probe'; node: string; index: string; key: Value }
   /** A join paired its `left`-th input row with row `right` of its table. `right` is -1 for a LEFT JOIN miss. */
   | { type: 'match'; node: string; left: number; right: number; rows: SourceRows }
@@ -76,13 +76,22 @@ export type StepType = Step['type']
 export type Cost = {
   /** Base-table rows read, counting every re-read by a nested loop. */
   rowsExamined: number
-  /** Comparisons made by ON, WHERE, HAVING and sorting. */
+  /** Comparisons made by ON, WHERE, HAVING, sorting and index searches. */
   comparisons: number
   rowsEmitted: number
 }
 
 export type PlanNodeKind =
-  'scan' | 'join' | 'filter' | 'aggregate' | 'distinct' | 'sort' | 'limit' | 'project'
+  | 'scan'
+  | 'seek'
+  | 'lookup'
+  | 'join'
+  | 'filter'
+  | 'aggregate'
+  | 'distinct'
+  | 'sort'
+  | 'limit'
+  | 'project'
 
 /** One operator, listed in execution order. `inputs` are node ids, for drawing a tree later. */
 export type PlanNode = {
@@ -92,6 +101,9 @@ export type PlanNode = {
   detail: string | null
   inputs: string[]
 }
+
+/** Rows a plan node took in and passed on. A join's input is the inner rows it tested. */
+export type NodeStats = { rowsIn: number; rowsOut: number }
 
 export type QuerySource = { alias: string; table: string; tableId: string; columns: string[] }
 

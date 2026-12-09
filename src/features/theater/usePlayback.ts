@@ -21,22 +21,25 @@ export type Playback = {
   setSpeed: (speed: Speed) => void
 }
 
+/** Which run the timeline is over, and whether it should start playing from step 1. */
+export type PlaybackRun = { id: number; autoplay: boolean }
+
 /**
- * A video-style timeline over `total` steps. Starts playing whenever `resetKey` changes, which is
- * every new run, and on mount when `autoplay` is set. Without it, the timeline starts at the end:
- * coming back to an earlier run (e.g. after switching tabs) shows where it ended.
+ * A video-style timeline over `total` steps. It resets whenever the run changes: to step 0 and
+ * playing when the run asks for autoplay, otherwise to the end, which shows the final state (after
+ * an index change, or coming back to a run after switching tabs).
  */
-export function usePlayback(total: number, resetKey: number, autoplay: boolean): Playback {
-  const [position, setPosition] = useState(autoplay ? 0 : total)
-  const [playing, setPlaying] = useState(autoplay && total > 0)
+export function usePlayback(total: number, run: PlaybackRun): Playback {
+  const [position, setPosition] = useState(run.autoplay ? 0 : total)
+  const [playing, setPlaying] = useState(run.autoplay && total > 0)
   const [speed, setSpeed] = useState<Speed>(1)
-  const [lastKey, setLastKey] = useState(resetKey)
+  const [lastRun, setLastRun] = useState(run.id)
   const carry = useRef(0)
 
-  if (resetKey !== lastKey) {
-    setLastKey(resetKey)
-    setPosition(0)
-    setPlaying(total > 0)
+  if (run.id !== lastRun) {
+    setLastRun(run.id)
+    setPosition(run.autoplay ? 0 : total)
+    setPlaying(run.autoplay && total > 0)
   }
 
   useEffect(() => {

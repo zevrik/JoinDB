@@ -7,6 +7,7 @@ import { EXAMPLE_SCHEMA_SQL } from '../schema/exampleSchema'
 import { generateSchemaSql } from '../schema/generateSchemaSql'
 import { parseSchemaSql } from '../schema/parseSchemaSql'
 import type { Schema } from '../schema/types'
+import type { IndexDef } from '../index/types'
 import { runQuery } from './runQuery'
 
 /** The 3-table join from the roadmap's "Done when", fully ordered so row order is comparable. */
@@ -108,6 +109,53 @@ const QUERIES: { name: string; sql: string; ordered?: boolean }[] = [
   },
 ]
 
+/** Conditions an index can answer, and edge cases where it must not change the answer. */
+const INDEX_QUERIES: { name: string; sql: string; ordered?: boolean }[] = [
+  { name: 'index: integer equality', sql: 'SELECT id, status FROM orders WHERE customer_id = 7' },
+  { name: 'index: open range', sql: 'SELECT id FROM orders WHERE customer_id > 50' },
+  { name: 'index: closed range', sql: 'SELECT id FROM orders WHERE customer_id <= 12' },
+  { name: 'index: constant on the left', sql: 'SELECT id FROM orders WHERE 10 >= customer_id' },
+  { name: 'index: computed constant', sql: 'SELECT id FROM orders WHERE customer_id = 3 + 4' },
+  {
+    name: 'index: BETWEEN',
+    sql: 'SELECT order_id, product_id, quantity FROM order_items WHERE quantity BETWEEN 2 AND 3',
+  },
+  {
+    name: 'index: IN with duplicates and NULL',
+    sql: 'SELECT id FROM orders WHERE customer_id IN (3, 5, 5, NULL, 9)',
+  },
+  { name: 'index: text equality', sql: "SELECT id FROM orders WHERE status = 'paid'" },
+  {
+    name: 'index: date range on text',
+    sql: "SELECT id, placed_at FROM orders WHERE placed_at >= '2024-06-01' AND id > 20",
+  },
+  { name: 'index: numeric text constant', sql: "SELECT id FROM orders WHERE customer_id = '7'" },
+  {
+    name: 'index: text that is not a number',
+    sql: "SELECT id FROM orders WHERE customer_id < 'abc' AND id < 30",
+  },
+  {
+    name: 'index: equals NULL matches nothing',
+    sql: 'SELECT id FROM orders WHERE customer_id = NULL',
+  },
+  {
+    name: 'index: range join on earlier rows',
+    sql: 'SELECT a.id, b.id FROM customers a JOIN customers b ON b.id > a.id WHERE a.id < 5',
+  },
+  {
+    name: 'index: extra ON condition on the inner table',
+    sql: "SELECT c.id, o.id FROM customers c JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'",
+  },
+  {
+    name: 'index: WHERE on a LEFT JOIN inner table',
+    sql: "SELECT c.id, o.id FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'",
+  },
+  {
+    name: 'index: LEFT JOIN with an extra ON condition',
+    sql: "SELECT c.id, o.id FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'",
+  },
+]
+
 let schema: Schema
 let dataset: Dataset
 let db: Database
@@ -167,17 +215,39 @@ function normalize(rows: readonly (readonly (Value | SqlValue)[])[]): (string | 
 const sortRows = (rows: (string | number | null)[][]) =>
   [...rows].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))
 
+function expectSameAsSqlite(engineRows: readonly Value[][], sql: string, ordered = false) {
+  const engine = normalize(engineRows)
+  const sqlite = normalize(db.exec(sql)[0]?.values ?? [])
+  if (ordered) expect(engine).toEqual(sqlite)
+  else expect(sortRows(engine)).toEqual(sortRows(sqlite))
+}
+
+const everyColumn = (): IndexDef[] =>
+  schema.tables.flatMap((table) =>
+    table.columns.map((column) => ({ tableId: table.id, columnId: column.id })),
+  )
+
 describe('runQuery matches SQLite on the same data', () => {
-  it.each(QUERIES)('$name', ({ sql, ordered }) => {
-    const engine = normalize(runQuery(sql, schema, dataset).rows)
-    const sqlite = normalize(db.exec(sql)[0]?.values ?? [])
-    expect(engine.length).toBeGreaterThanOrEqual(0)
-    if (ordered) expect(engine).toEqual(sqlite)
-    else expect(sortRows(engine)).toEqual(sortRows(sqlite))
+  it.each([...QUERIES, ...INDEX_QUERIES])('$name', ({ sql, ordered }) => {
+    expectSameAsSqlite(runQuery(sql, schema, dataset).rows, sql, ordered)
   })
 
   it('returns real rows for the 3-table join, not an empty match', () => {
     expect(runQuery(THREE_TABLE_JOIN, schema, dataset).rows.length).toBeGreaterThan(20)
+  })
+})
+
+describe('with an index on every column, runQuery still matches SQLite', () => {
+  it.each([...QUERIES, ...INDEX_QUERIES])('$name', ({ sql, ordered }) => {
+    const run = runQuery(sql, schema, dataset, { indexes: everyColumn() })
+    expectSameAsSqlite(run.rows, sql, ordered)
+  })
+
+  it('reads far fewer rows for the 3-table join through its foreign-key indexes', () => {
+    const plain = runQuery(THREE_TABLE_JOIN, schema, dataset)
+    const indexed = runQuery(THREE_TABLE_JOIN, schema, dataset, { indexes: everyColumn() })
+    expect(indexed.usedIndexes).toEqual(['idx_orders_customer_id', 'idx_order_items_order_id'])
+    expect(indexed.cost.rowsExamined * 20).toBeLessThan(plain.cost.rowsExamined)
   })
 })
 

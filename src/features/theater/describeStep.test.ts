@@ -5,6 +5,7 @@ import { describeStep } from './describeStep'
 const sources: SourceSnapshot[] = ['c', 'o'].map((alias) => ({
   alias,
   table: alias,
+  tableId: alias,
   columns: [],
   rowCount: 0,
   rows: [],

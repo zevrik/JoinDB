@@ -1,3 +1,4 @@
+import type { AccessPlan } from './accessPaths'
 import { formatBound, type BoundQuery } from './bindQuery'
 import type { SourceData } from './evaluate'
 import type { PlanNode } from './types'
@@ -8,11 +9,21 @@ const JOIN_LABELS = {
   cross: 'Nested loop cross join',
 } as const
 
+const INDEX_JOIN_LABELS = {
+  inner: 'Index nested loop join',
+  left: 'Index nested loop left join',
+  cross: 'Index nested loop join',
+} as const
+
 /**
  * The operators the executor runs, in execution order. Ids match the `node` of every step, so the
  * UI can light up the operator that is working.
  */
-export function buildPlan(query: BoundQuery, data: readonly SourceData[]): PlanNode[] {
+export function buildPlan(
+  query: BoundQuery,
+  data: readonly SourceData[],
+  access: AccessPlan,
+): PlanNode[] {
   const nodes: PlanNode[] = []
   const format = (expr: Parameters<typeof formatBound>[0]) => formatBound(expr, query)
   let last: string | null = null
@@ -24,35 +35,47 @@ export function buildPlan(query: BoundQuery, data: readonly SourceData[]): PlanN
   query.sources.forEach((source, index) => {
     const rows = (data[index]?.rowCount ?? 0).toLocaleString('en-US')
     const name = source.alias === source.table ? source.table : `${source.table} AS ${source.alias}`
-    const scan: PlanNode = {
-      id: `scan:${index}`,
-      kind: 'scan',
-      label: `Scan ${name}`,
-      detail: `${rows} rows`,
-      inputs: [],
-    }
+    const path = access.paths[index]
+    // The node id stays scan:i whichever way the table is read, so the UI can morph it in place.
+    const scan: PlanNode =
+      path && path.kind !== 'scan'
+        ? {
+            id: `scan:${index}`,
+            kind: path.kind,
+            label: `${path.kind === 'seek' ? 'Index seek' : 'Index lookup'} ${name}`,
+            detail: `${path.index.name}: ${format(path.condition)}`,
+            inputs: [],
+          }
+        : {
+            id: `scan:${index}`,
+            kind: 'scan',
+            label: `Scan ${name}`,
+            detail: `${rows} rows`,
+            inputs: [],
+          }
     nodes.push(scan)
     if (index === 0) {
       last = scan.id
       return
     }
+    const on = access.on[index] ?? null
     add(
       {
         id: `join:${index}`,
         kind: 'join',
-        label: JOIN_LABELS[source.join],
-        detail: source.on ? `ON ${format(source.on)}` : null,
+        label: (path?.kind === 'lookup' ? INDEX_JOIN_LABELS : JOIN_LABELS)[source.join],
+        detail: on ? `ON ${format(on)}` : null,
       },
       [last ?? '', scan.id],
     )
   })
 
-  if (query.where)
+  if (access.where)
     add({
       id: 'filter:where',
       kind: 'filter',
       label: 'Filter',
-      detail: `WHERE ${format(query.where)}`,
+      detail: `WHERE ${format(access.where)}`,
     })
   if (query.aggregated) {
     add({

@@ -27,3 +27,19 @@
   color: var(--color-text);
   font-size: var(--font-size-sm);
 }
+
+.planRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.planRow[data-details] {
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+}
+
+@media (max-width: 1100px) {
+  .planRow[data-details] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

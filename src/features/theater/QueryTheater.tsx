@@ -2,11 +2,13 @@ import { useMemo } from 'react'
 import { Button } from '../../components/Button'
 import { resolveRowCount } from '../../engine/data/defaults'
 import { dataStore, useDataConfig } from '../data'
+import { indexStore } from '../index-lab'
 import { useSchemaStore } from '../schema'
 import { suggestQuery } from './exampleQueries'
 import { QueryPanel, WATCHABLE_ROW_COUNT } from './QueryPanel'
 import styles from './QueryTheater.module.css'
 import { runTheaterQuery } from './runQuery'
+import { TheaterIndexes } from './TheaterIndexes'
 import { TheaterPlayer } from './TheaterPlayer'
 import { useTheaterStore } from './theaterStore'
 
@@ -15,7 +17,10 @@ type QueryTheaterProps = {
   onOpenSchema?: () => void
 }
 
-/** Phase 3: run a query on the generated rows and watch the engine execute it step by step. */
+/**
+ * Run a query on the generated rows and watch the engine execute it step by step (Phase 3), then
+ * add indexes and watch the plan change (Phase 4).
+ */
 export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
   const schema = useSchemaStore((s) => s.schema)
   const config = useDataConfig()
@@ -26,12 +31,17 @@ export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
   const error = useTheaterStore((s) => s.error)
   const errorId = useTheaterStore((s) => s.errorId)
   const runId = useTheaterStore((s) => s.runId)
+  const autoplay = useTheaterStore((s) => s.autoplay)
+  const ranSql = useTheaterStore((s) => s.ranSql)
 
   const sql = storedSql ?? suggestQuery(schema)
   const largestTable = useMemo(
     () => Math.max(0, ...schema.tables.map((table) => resolveRowCount(config.rowCounts, table.id))),
     [schema, config.rowCounts],
   )
+
+  const run = (query: string, play: boolean) =>
+    void runTheaterQuery(schema, config, query, indexStore.getState().indexes, play)
 
   if (schema.tables.length === 0) {
     return (
@@ -47,24 +57,33 @@ export function QueryTheater({ onOpenSchema }: QueryTheaterProps) {
 
   return (
     <div className={styles.theater}>
-      <QueryPanel
-        sql={sql}
-        onSqlChange={setSql}
-        onRun={() => void runTheaterQuery(schema, config, sql)}
-        running={status === 'running'}
-        error={error}
-        errorKey={errorId}
-        largestTable={largestTable}
-        onUseSmallTables={() =>
-          dataStore.getState().setRowCounts(
-            schema.tables.map((table) => table.id),
-            WATCHABLE_ROW_COUNT,
-          )
-        }
-      />
+      <div className={styles.side}>
+        <QueryPanel
+          sql={sql}
+          onSqlChange={setSql}
+          onRun={() => run(sql, true)}
+          running={status === 'running'}
+          error={error}
+          errorKey={errorId}
+          largestTable={largestTable}
+          onUseSmallTables={() =>
+            dataStore.getState().setRowCounts(
+              schema.tables.map((table) => table.id),
+              WATCHABLE_ROW_COUNT,
+            )
+          }
+        />
+        <TheaterIndexes
+          schema={schema}
+          result={result}
+          onChange={() => {
+            if (ranSql !== null) run(ranSql, false)
+          }}
+        />
+      </div>
       <div className={styles.main}>
         {result ? (
-          <TheaterPlayer key={runId} result={result} runId={runId} />
+          <TheaterPlayer result={result} runId={runId} autoplay={autoplay} />
         ) : (
           <div className={styles.placeholder}>
             <p>

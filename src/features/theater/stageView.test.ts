@@ -27,7 +27,12 @@ function result(overrides: Partial<QueryJobResult> = {}): QueryJobResult {
     truncated: false,
     cost: { rowsExamined: 2, comparisons: 2, rowsEmitted: 1 },
     plan: [],
-    sources: [{ alias: 'u', table: 'users', columns: ['id'], rowCount: 2, rows: [] }],
+    nodeStats: {},
+    baseline: null,
+    indexes: [],
+    sources: [
+      { alias: 'u', table: 'users', tableId: 't1', columns: ['id'], rowCount: 2, rows: [] },
+    ],
     durationMs: 1,
     ...overrides,
   }
@@ -85,6 +90,7 @@ describe('rowWindow', () => {
   const snapshot: SourceSnapshot = {
     alias: 't',
     table: 't',
+    tableId: 't',
     columns: ['id'],
     rowCount: 100,
     rows: [0, 1, 2, 3, 4, 50, 51, 52].map((rowId) => [rowId, [rowId]]),

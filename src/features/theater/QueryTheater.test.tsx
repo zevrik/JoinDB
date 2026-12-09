@@ -2,12 +2,14 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DataConfig } from '../../engine/data/types'
+import type { IndexDef } from '../../engine/index/types'
 import { EXAMPLE_SCHEMA_SQL } from '../../engine/schema/exampleSchema'
 import { EMPTY_SCHEMA, type Schema } from '../../engine/schema/types'
 import { installLayoutMocks } from '../../test/layoutMocks'
 import type { QueryJobResult } from '../../workers/queryProtocol'
 import { runQueryJob } from '../../workers/runQueryJob'
 import { dataStore } from '../data'
+import { indexStore } from '../index-lab'
 import { schemaStore } from '../schema'
 import { formatCount } from './format'
 import { QueryTheater } from './QueryTheater'
@@ -19,8 +21,8 @@ vi.mock('../../workers/queryWorkerClient', async () => {
   const { JobError } = await import('../../workers/jobClient')
   return {
     createQueryWorkerClient: () => ({
-      run: (schema: Schema, config: DataConfig, sql: string) => {
-        const response = runQueryJob({ id: 1, schema, config, sql })
+      run: (schema: Schema, config: DataConfig, sql: string, indexes: IndexDef[]) => {
+        const response = runQueryJob({ id: 1, schema, config, sql, indexes })
         if (!response.ok) return Promise.reject(new JobError(response.message, response.line))
         jobs.results.push(response.result)
         return Promise.resolve(response.result)
@@ -30,9 +32,11 @@ vi.mock('../../workers/queryWorkerClient', async () => {
   }
 })
 
-const counter = (label: string) =>
-  within(screen.getByText(label).closest('div') ?? document.body).getByRole('definition')
-    .textContent
+/** A live cost counter's value; the before/after panel repeats the labels. */
+function counter(label: string) {
+  const term = screen.getAllByText(label).find((element) => element.tagName === 'DT')
+  return term?.nextElementSibling?.textContent
+}
 
 async function runExampleJoin() {
   render(<QueryTheater />)
@@ -62,6 +66,7 @@ describe('QueryTheater', () => {
     })
     dataStore.setState({ seed: 5, rowCounts: {}, generators: {}, selectedTableId: null })
     theaterStore.setState(theaterStore.getInitialState())
+    indexStore.setState({ indexes: [] })
   })
 
   it('asks for a schema when there are no tables', () => {
@@ -92,10 +97,7 @@ describe('QueryTheater', () => {
       'scanned',
     )
     expect(
-      within(screen.getByRole('list', { name: 'Query plan' }))
-        .getByText('Scan customers AS c')
-        .closest('li')
-        ?.getAttribute('aria-current'),
+      screen.getByRole('button', { name: /^Scan customers AS c/ }).getAttribute('aria-current'),
     ).toBe('step')
 
     // Arrow keys step too, and step back undoes.
@@ -130,6 +132,47 @@ describe('QueryTheater', () => {
     fireEvent.change(slider, { target: { value: String(firstEmit + 1) } })
     expect(screen.getByText('Sent result row 1')).toBeTruthy()
     expect(within(table).getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('cuts rows examined when a filtered column gets an index, and redraws the plan', async () => {
+    schemaStore.getState().loadSql(EXAMPLE_SCHEMA_SQL)
+    theaterStore.getState().setSql('SELECT id, status FROM orders WHERE customer_id = 3')
+    const before = await runExampleJoin()
+    expect(screen.getByRole('button', { name: /^Scan orders/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Filter/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to end' }))
+    expect(counter('Rows examined')).toBe(formatCount(before.cost.rowsExamined))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add index on orders.customer_id' }))
+    })
+    const after = jobs.results.at(-1)
+    if (!after || after === before) throw new Error('Adding the index did not run the query again')
+
+    // The scan became an index seek and the filter it answers is gone from the tree.
+    expect(await screen.findByRole('button', { name: /^Index seek orders/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Filter/ })).toBeNull()
+    // An index change opens on the final counts, which are lower.
+    expect(after.cost.rowsExamined).toBeLessThan(before.cost.rowsExamined)
+    expect(counter('Rows examined')).toBe(formatCount(after.cost.rowsExamined))
+    expect(after.rows).toEqual(before.rows)
+    const comparison = screen.getByRole('region', { name: 'Before and after indexes' })
+    const drop = Math.round((1 - after.cost.rowsExamined / before.cost.rowsExamined) * 100)
+    expect(within(comparison).getAllByText(`▼ ${drop}% less`).length).toBeGreaterThan(0)
+    expect(screen.getByText('used by this query')).toBeTruthy()
+
+    // Clicking an operator shows the rows it took in and passed on.
+    fireEvent.click(screen.getByRole('button', { name: /^Index seek orders/ }))
+    const details = screen.getByRole('complementary', { name: 'Details of Index seek orders' })
+    expect(within(details).getByText('Rows out').nextElementSibling?.textContent).toBe(
+      formatCount(after.rowCount),
+    )
+
+    // Taking the index away brings the scan back.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove index on orders.customer_id' }))
+    })
+    expect(await screen.findByRole('button', { name: /^Scan orders/ })).toBeTruthy()
   })
 
   it('shows the line of a query error', async () => {

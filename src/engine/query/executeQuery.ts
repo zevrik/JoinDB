@@ -1,5 +1,7 @@
 import type { Value } from '../data/types'
 import { valueKey } from '../data/valueKey'
+import { seekRange } from '../index/sortedIndex'
+import { keyRanges, scanEverything, type AccessPlan, type IndexAccess } from './accessPaths'
 import { walk, type BoundExpr, type BoundQuery } from './bindQuery'
 import { aggregate, evaluate, type EvalEnv, type EvalRow, type SourceData } from './evaluate'
 import { buildPlan } from './plan'
@@ -7,6 +9,7 @@ import { sortCompare, toTruth } from './sqlValues'
 import {
   QueryError,
   type Cost,
+  type NodeStats,
   type PlanNode,
   type QuerySource,
   type SourceRows,
@@ -18,6 +21,8 @@ export type ExecuteOptions = {
   maxRecordedSteps?: number
   /** Rows examined plus comparisons before giving up, so a huge nested loop cannot hang the worker. */
   maxWork?: number
+  /** How each table is read. Without it every table is scanned in full. */
+  access?: AccessPlan
 }
 
 export type QueryRun = {
@@ -33,6 +38,10 @@ export type QueryRun = {
   truncated: boolean
   cost: Cost
   plan: PlanNode[]
+  /** Rows into and out of each plan node over the whole run, by node id. */
+  nodeStats: Record<string, NodeStats>
+  /** Names of the indexes the plan reads through. */
+  usedIndexes: string[]
   sources: QuerySource[]
 }
 
@@ -59,6 +68,9 @@ export function executeQuery(
 class Execution {
   private readonly query: BoundQuery
   private readonly data: readonly SourceData[]
+  private readonly access: AccessPlan
+  private readonly plan: PlanNode[]
+  private readonly stats: Record<string, NodeStats> = {}
   private readonly maxRecorded: number
   private readonly maxWork: number
   private readonly cost: Cost = { rowsExamined: 0, comparisons: 0, rowsEmitted: 0 }
@@ -77,6 +89,9 @@ class Execution {
   constructor(query: BoundQuery, data: readonly SourceData[], options: ExecuteOptions) {
     this.query = query
     this.data = data
+    this.access = options.access ?? scanEverything(query)
+    this.plan = buildPlan(query, data, this.access)
+    for (const node of this.plan) this.stats[node.id] = { rowsIn: 0, rowsOut: 0 }
     this.maxRecorded = options.maxRecordedSteps ?? DEFAULT_MAX_RECORDED_STEPS
     this.maxWork = options.maxWork ?? DEFAULT_MAX_WORK
     this.pipelined = !query.aggregated && query.orderBy.length === 0
@@ -102,10 +117,13 @@ class Execution {
 
     let rows = this.pipelined ? this.results : this.finish()
     if (!this.pipelined) {
+      const before = rows.length
       rows = rows.slice(
         this.query.offset,
         this.query.limit === null ? undefined : this.query.offset + this.query.limit,
       )
+      this.count('limit', 'rowsIn', before)
+      this.count('limit', 'rowsOut', rows.length)
       rows.forEach((row, index) => this.emit(row, index))
     }
 
@@ -117,7 +135,11 @@ class Execution {
       totalSteps: this.totalSteps,
       truncated: this.totalSteps > this.steps.length,
       cost: { ...this.cost },
-      plan: buildPlan(this.query, this.data),
+      plan: this.plan,
+      nodeStats: this.stats,
+      usedIndexes: this.access.paths.flatMap((path) =>
+        path.kind === 'scan' ? [] : [path.index.name],
+      ),
       sources: this.query.sources.map(({ alias, table, tableId, columns }) => ({
         alias,
         table,
@@ -135,6 +157,11 @@ class Execution {
     }
   }
 
+  private count(node: string, field: keyof NodeStats, amount = 1): void {
+    const stats = this.stats[node]
+    if (stats) stats[field] += amount
+  }
+
   /** Records a step for playback while there is room; always counts it. */
   private record(build: () => Step): void {
     this.totalSteps += 1
@@ -143,7 +170,7 @@ class Execution {
     this.costs.push({ ...this.cost })
   }
 
-  /** Nested loops over the FROM sources, left to right. Inner tables are re-scanned per outer row. */
+  /** Nested loops over the FROM sources, left to right. Inner tables are re-read per outer row. */
   private joinFrom(level: number, tuple: number[], leftCounts: number[]): void {
     const { sources } = this.query
     if (level === sources.length) {
@@ -151,46 +178,88 @@ class Execution {
       return
     }
     const source = sources[level]
-    const rowCount = this.data[level]?.rowCount ?? 0
     if (!source) return
     const node = level === 0 ? 'scan:0' : `join:${level}`
+    const on = this.access.on[level] ?? null
     const left = leftCounts[level] ?? 0
     leftCounts[level] = left + 1
     let matched = false
 
-    for (let rowId = 0; rowId < rowCount; rowId += 1) {
+    const visit = (rowId: number, recheck: BoundExpr | null) => {
       this.cost.rowsExamined += 1
       this.checkWork()
+      this.count(`scan:${level}`, 'rowsIn')
       this.record(() => ({ type: 'scan', node: `scan:${level}`, table: source.alias, rowId }))
       tuple[level] = rowId
+      if (recheck && toTruth(evaluate(recheck, { tuple }, this.env)) !== true) return
+      this.count(`scan:${level}`, 'rowsOut')
       if (level > 0) {
-        const passes =
-          source.on === null || toTruth(evaluate(source.on, { tuple }, this.env)) === true
-        if (!passes) continue
+        this.count(node, 'rowsIn')
+        if (on !== null && toTruth(evaluate(on, { tuple }, this.env)) !== true) return
         matched = true
+        this.count(node, 'rowsOut')
         this.record(() => ({ type: 'match', node, left, right: rowId, rows: [...tuple] }))
       }
       this.joinFrom(level + 1, tuple, leftCounts)
     }
 
+    const path = this.access.paths[level]
+    if (path && path.kind !== 'scan') {
+      const found = this.seek(level, path, tuple)
+      if (found) for (const rowId of found) visit(rowId, null)
+      else this.forEachRow(level, (rowId) => visit(rowId, path.condition))
+    } else {
+      this.forEachRow(level, (rowId) => visit(rowId, null))
+    }
+
     tuple[level] = -1
     if (level > 0 && !matched && source.join === 'left') {
+      this.count(node, 'rowsOut')
       this.record(() => ({ type: 'match', node, left, right: -1, rows: [...tuple] }))
       this.joinFrom(level + 1, tuple, leftCounts)
     }
   }
 
+  private forEachRow(level: number, visit: (rowId: number) => void): void {
+    const rowCount = this.data[level]?.rowCount ?? 0
+    for (let rowId = 0; rowId < rowCount; rowId += 1) visit(rowId)
+  }
+
+  /**
+   * Searches the index for the rows that satisfy its condition, logging one probe per search.
+   * Null when the index order cannot answer for these values, so every row must be checked.
+   */
+  private seek(level: number, path: IndexAccess, tuple: readonly number[]): number[] | null {
+    const values = path.operands.map((operand) => evaluate(operand, { tuple }, this.env))
+    const ranges = keyRanges(path.index, path.op, values)
+    if (ranges === 'unusable') return null
+    const found: number[] = []
+    for (const range of ranges) {
+      this.record(() => ({
+        type: 'probe',
+        node: `scan:${level}`,
+        index: path.index.name,
+        key: range.probe,
+      }))
+      for (const rowId of seekRange(path.index, range, this.env.countComparison)) found.push(rowId)
+    }
+    return found
+  }
+
   /** A full row out of the joins: WHERE, then straight to the result, or into a group. */
   private accept(tuple: readonly number[]): void {
-    const { where } = this.query
+    const { where } = this.access
     const rowId = this.filterInputs++
     if (where) {
       const passed = toTruth(evaluate(where, { tuple }, this.env)) === true
+      this.count('filter:where', 'rowsIn')
       this.record(() => ({ type: 'filter', node: 'filter:where', rowId, passed, rows: [...tuple] }))
       if (!passed) return
+      this.count('filter:where', 'rowsOut')
     }
 
     if (this.query.aggregated) {
+      this.count('aggregate', 'rowsIn')
       const key = this.query.groupBy
         .map((expr) => valueKey(evaluate(expr, { tuple }, this.env)))
         .join('\u0001')
@@ -207,10 +276,12 @@ class Execution {
       this.results.push(row)
       return
     }
+    this.count('limit', 'rowsIn')
     if (this.skipped < this.query.offset) {
       this.skipped += 1
       return
     }
+    this.count('limit', 'rowsOut')
     this.results.push(row)
     this.emit(row, this.results.length - 1)
     if (this.query.limit !== null && this.results.length >= this.query.limit) throw STOP
@@ -220,15 +291,19 @@ class Execution {
   private project(context: EvalRow, rows: SourceRows): ResultRow | null {
     const values = this.query.outputs.map((output) => evaluate(output.expr, context, this.env))
     if (this.query.distinct) {
+      this.count('distinct', 'rowsIn')
       const key = values.map(valueKey).join('\u0001')
       if (this.seen.has(key)) return null
       this.seen.add(key)
+      this.count('distinct', 'rowsOut')
     }
     return { values, rows, context: { ...context, outputs: values } }
   }
 
   private emit(row: ResultRow, rowId: number): void {
     this.cost.rowsEmitted += 1
+    this.count('project', 'rowsIn')
+    this.count('project', 'rowsOut')
     this.record(() => ({ type: 'emit', node: 'project', rowId, rows: row.rows }))
   }
 
@@ -236,7 +311,11 @@ class Execution {
   private finish(): ResultRow[] {
     let rows = this.results
     if (this.query.aggregated) rows = this.aggregateGroups()
-    if (this.query.orderBy.length > 0) rows = this.sort(rows)
+    if (this.query.orderBy.length > 0) {
+      this.count('sort', 'rowsIn', rows.length)
+      rows = this.sort(rows)
+      this.count('sort', 'rowsOut', rows.length)
+    }
     return rows
   }
 
@@ -256,10 +335,13 @@ class Execution {
       const representative = tuples[0] ?? this.query.sources.map(() => -1)
       const context: EvalRow = { tuple: representative, aggregates: values }
       const rowId = groupIndex++
+      this.count('aggregate', 'rowsOut')
       if (having) {
         const passed = toTruth(evaluate(having, context, this.env)) === true
+        this.count('filter:having', 'rowsIn')
         this.record(() => ({ type: 'filter', node: 'filter:having', rowId, passed, rows: [] }))
         if (!passed) continue
+        this.count('filter:having', 'rowsOut')
       }
       const row = this.project(context, [])
       if (row) rows.push(row)

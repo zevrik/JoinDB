@@ -12,6 +12,11 @@ export type Truth = boolean | null
 
 const NUMERIC_TEXT = /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/
 
+/** True for text that SQL compares as a number, such as '42' or ' 1.5e3 '. */
+export function isNumericText(text: string): boolean {
+  return NUMERIC_TEXT.test(text)
+}
+
 function asNumberish(value: Value): string | number | null {
   return typeof value === 'boolean' ? (value ? 1 : 0) : value
 }

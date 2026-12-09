@@ -30,6 +30,6 @@ export function describeStep(step: Step, sources: readonly SourceSnapshot[]): st
     case 'emit':
       return `Sent result row ${formatCount(step.rowId + 1)}`
     case 'probe':
-      return `Looked up ${String(step.key)} in ${step.index}`
+      return `Searched ${step.index} for ${typeof step.key === 'string' ? `'${step.key}'` : String(step.key)}`
   }
 }

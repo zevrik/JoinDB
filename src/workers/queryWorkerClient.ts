@@ -1,10 +1,16 @@
 import type { DataConfig } from '../engine/data/types'
+import type { IndexDef } from '../engine/index/types'
 import type { Schema } from '../engine/schema/types'
 import { createJobClient, type JobClient } from './jobClient'
 import type { QueryJobRequest, QueryJobResult } from './queryProtocol'
 
 export type QueryJobRunner = {
-  run: (schema: Schema, config: DataConfig, sql: string) => Promise<QueryJobResult>
+  run: (
+    schema: Schema,
+    config: DataConfig,
+    sql: string,
+    indexes: IndexDef[],
+  ) => Promise<QueryJobResult>
   dispose: () => void
 }
 
@@ -14,7 +20,7 @@ export function createQueryWorkerClient(): QueryJobRunner {
     () => new Worker(new URL('./queryWorker.ts', import.meta.url), { type: 'module' }),
   )
   return {
-    run: (schema, config, sql) => client.run({ schema, config, sql }),
+    run: (schema, config, sql, indexes) => client.run({ schema, config, sql, indexes }),
     dispose: client.dispose,
   }
 }

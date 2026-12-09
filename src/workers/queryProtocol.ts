@@ -1,5 +1,7 @@
 import type { DataConfig, Value } from '../engine/data/types'
-import type { Cost, PlanNode, Step } from '../engine/query/types'
+import type { IndexCost } from '../engine/index/indexCost'
+import type { IndexDef } from '../engine/index/types'
+import type { Cost, NodeStats, PlanNode, Step } from '../engine/query/types'
 import type { Schema } from '../engine/schema/types'
 import type { JobResponse } from './jobClient'
 
@@ -9,15 +11,31 @@ export type QueryJobRequest = {
   /** The Data tab's settings: the worker regenerates the same rows from the seed. */
   config: DataConfig
   sql: string
+  /** Indexes the user placed in the Index Lab. */
+  indexes: IndexDef[]
 }
 
 /** One FROM source and the base rows the playback can show, by row id. */
 export type SourceSnapshot = {
   alias: string
   table: string
+  tableId: string
   columns: string[]
   rowCount: number
   rows: [rowId: number, values: Value[]][]
+}
+
+/** The same query with no indexes, for the before/after view. It can fail where indexes help. */
+export type BaselineRun =
+  { ok: true; cost: Cost; totalSteps: number; plan: PlanNode[] } | { ok: false; message: string }
+
+export type IndexReport = IndexDef & {
+  name: string
+  table: string
+  column: string
+  /** True when the plan reads through this index. */
+  used: boolean
+  cost: IndexCost
 }
 
 export type QueryJobResult = {
@@ -31,7 +49,11 @@ export type QueryJobResult = {
   truncated: boolean
   cost: Cost
   plan: PlanNode[]
+  nodeStats: Record<string, NodeStats>
   sources: SourceSnapshot[]
+  /** Null when there are no indexes to compare against. */
+  baseline: BaselineRun | null
+  indexes: IndexReport[]
   durationMs: number
 }
 
