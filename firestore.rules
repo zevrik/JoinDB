@@ -24,9 +24,8 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.ownerUid == request.auth.uid
         && validShare(request.resource.data);
-      // Deleting a project deletes its link in the same batch; a project never shared has none.
-      allow delete: if request.auth != null
-        && (resource == null || resource.data.ownerUid == request.auth.uid);
+      // Deleting a project deletes its link first (the app checks that one exists).
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
     }
 
     function isUser(uid) {

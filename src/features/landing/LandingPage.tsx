@@ -109,11 +109,11 @@ export function LandingPage() {
 
       <section className={styles.closing} aria-labelledby="closing-title">
         <h2 id="closing-title" className={styles.sectionTitle}>
-          Your projects, saved and shareable
+          Your projects, saved to your account
         </h2>
         <p className={styles.note}>
-          Sign in with Google or GitHub. Projects are saved to your account and can be shared as a
-          read-only link.
+          Sign in with Google or GitHub. Every project is saved to your account and opens again on
+          any device, right where you left it.
         </p>
         <Link className={styles.primary} to={ROUTES.signIn}>
           Get started free

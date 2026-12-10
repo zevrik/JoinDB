@@ -1,5 +1,9 @@
 import { encodeSnapshot, readName, type ProjectSnapshot } from '../../lib/projectSnapshot'
-import { getProjectsRepository, type ProjectSummary } from '../../lib/projectsRepository'
+import {
+  getProjectsRepository,
+  ProjectsError,
+  type ProjectSummary,
+} from '../../lib/projectsRepository'
 import { sharePath } from '../../lib/routes'
 import { projectStore } from './projectStore'
 
@@ -129,7 +133,16 @@ export async function shareProject(uid: string): Promise<void> {
       .getState()
       .succeeded({ shareUrl: `${window.location.origin}${sharePath(projectId)}` })
   } catch (error) {
-    projectStore.getState().failed(`Could not share: ${messageOf(error)}`)
+    // The project saved, so the account works: a refusal here means the database still runs
+    // rules from before links took the project id.
+    const refused = error instanceof ProjectsError && error.kind === 'denied'
+    projectStore
+      .getState()
+      .failed(
+        refused
+          ? 'Could not share: the database refused it. Publish the latest firestore.rules (Firebase console → Firestore → Rules), then share again.'
+          : `Could not share: ${messageOf(error)}`,
+      )
   }
 }
 

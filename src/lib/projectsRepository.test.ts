@@ -53,16 +53,6 @@ vi.mock('firebase/firestore/lite', () => {
       store.docs.set(ref.path, stored)
     },
     deleteDoc: async (ref: Ref) => (check(), store.docs.delete(ref.path)),
-    writeBatch: () => {
-      const deletes: Ref[] = []
-      return {
-        delete: (ref: Ref) => deletes.push(ref),
-        commit: async () => {
-          check()
-          for (const ref of deletes) store.docs.delete(ref.path)
-        },
-      }
-    },
   }
 })
 
@@ -132,6 +122,14 @@ describe('projects repository', () => {
     await repository.remove('u1', id)
     expect(store.docs.has(`shared/${id}`)).toBe(false)
     await expect(repository.loadShared(id)).rejects.toMatchObject({ kind: 'not-found' })
+  })
+
+  it('deletes a project that was never shared without touching share links', async () => {
+    const repository = getProjectsRepository()
+    const id = await repository.save('u1', null, snapshot)
+    await repository.remove('u1', id)
+    expect(store.docs.has(`users/u1/projects/${id}`)).toBe(false)
+    expect([...store.docs.keys()].some((path) => path.startsWith('shared/'))).toBe(false)
   })
 
   it('still opens links made before shares took the project id', async () => {

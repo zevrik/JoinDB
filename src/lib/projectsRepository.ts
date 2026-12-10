@@ -118,11 +118,11 @@ function createFirestoreRepository(app: NonNullable<typeof firebaseApp>): Projec
     remove: (uid, id) =>
       guard(async () => {
         const { sdk, db } = await firestore()
-        // The project's share link goes with it, in one write: a deleted project is not public.
-        const batch = sdk.writeBatch(db)
-        batch.delete(sdk.doc(db, 'shared', id))
-        batch.delete(sdk.doc(db, 'users', uid, 'projects', id))
-        await batch.commit()
+        // The share link goes first, so a deleted project is never left public. Only a project
+        // that was shared has one; anyone may read a share, so checking needs no extra rule.
+        const share = sdk.doc(db, 'shared', id)
+        if ((await sdk.getDoc(share)).exists()) await sdk.deleteDoc(share)
+        await sdk.deleteDoc(sdk.doc(db, 'users', uid, 'projects', id))
       }),
 
     share: (uid, projectId, snapshot) =>

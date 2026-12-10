@@ -10,6 +10,7 @@ import { HomePage } from './features/landing'
 import { SharePage } from './features/projects'
 import { DashboardPage } from './features/workspace/DashboardPage'
 import { WorkspacePage } from './features/workspace/WorkspacePage'
+import { SHARING_ENABLED } from './lib/featureFlags'
 import { pageKey, ROUTES } from './lib/routes'
 
 export function App() {
@@ -48,17 +49,19 @@ function AnimatedRoutes() {
             </PageTransition>
           }
         />
-        {/* Share links open without signing in: the copy is read-only. */}
-        <Route
-          path={ROUTES.share}
-          element={
-            <PageTransition>
-              <Suspense fallback={<FullPageStatus message="Opening the shared project…" />}>
-                <SharePage />
-              </Suspense>
-            </PageTransition>
-          }
-        />
+        {/* Share links open without signing in: the copy is read-only. Off for now (featureFlags). */}
+        {SHARING_ENABLED && (
+          <Route
+            path={ROUTES.share}
+            element={
+              <PageTransition>
+                <Suspense fallback={<FullPageStatus message="Opening the shared project…" />}>
+                  <SharePage />
+                </Suspense>
+              </PageTransition>
+            }
+          />
+        )}
         <Route
           path={ROUTES.projects}
           element={

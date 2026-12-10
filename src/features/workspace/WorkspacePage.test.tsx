@@ -73,7 +73,8 @@ describe('WorkspacePage', () => {
     expect(await screen.findByText('schema studio')).toBeTruthy()
     expect(selected('Schema')).toBe(true)
     expect(screen.getByText('project menu')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy()
+    // Sharing is switched off for now (lib/featureFlags.ts).
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Account: Ada Lovelace' })).toBeTruthy()
   })
 

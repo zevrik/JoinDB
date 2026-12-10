@@ -211,6 +211,21 @@ describe('ProjectMenu', () => {
     expect(fakeStorage.shared.get(id ?? '')?.json).toMatch(/"seed":42/)
   })
 
+  it('says how to fix a share the database refuses, and keeps the saved project', async () => {
+    const repository = await import('../../test/fakeProjectsRepository')
+    vi.spyOn(repository.getProjectsRepository(), 'share').mockRejectedValue(
+      new repository.ProjectsError('denied', 'You do not have access to this.'),
+    )
+    renderHeader()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    })
+    await settled()
+    expect(screen.getByText(/Publish the latest firestore\.rules/)).toBeTruthy()
+    expect(projectStore.getState().projectId).not.toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('shows why a save failed', async () => {
     const repository = await import('../../test/fakeProjectsRepository')
     vi.spyOn(repository.getProjectsRepository(), 'save').mockRejectedValue(

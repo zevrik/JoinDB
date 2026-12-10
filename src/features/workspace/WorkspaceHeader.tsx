@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
+import { SHARING_ENABLED } from '../../lib/featureFlags'
 import { ROUTES } from '../../lib/routes'
 import { useAuth } from '../auth/useAuth'
 import { ProjectMenu, ShareButton } from '../projects'
@@ -49,7 +50,7 @@ export function WorkspaceHeader({
       <div className={styles.end}>
         {user && (
           <>
-            <ShareButton uid={user.uid} />
+            {SHARING_ENABLED && <ShareButton uid={user.uid} />}
             <AccountMenu
               user={user}
               onShowShortcuts={onShowShortcuts}
