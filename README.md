@@ -30,11 +30,9 @@ then watch every query run step by step: joins, indexes, locks and normal forms 
 
 <br />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.webp" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-light.webp" />
-  <img alt="The JoinDB home page with its live normalization demo" src="docs/screenshots/home-dark.webp" width="100%" />
-</picture>
+<a href="https://joindb.nisargvekariya.me/">
+  <img alt="A 30-second tour of JoinDB: schema, data, queries, compare, optimizer, transactions and normalization" src="docs/joindb-demo.gif" width="100%" />
+</a>
 
 </div>
 
@@ -111,6 +109,15 @@ Most database tools show you the answer. JoinDB shows you **how the answer was f
 
 > [!NOTE]
 > Share links are switched off for now. The code is still in place behind the `SHARING_ENABLED` flag in [src/lib/featureFlags.ts](src/lib/featureFlags.ts).
+
+### Light and dark themes
+
+<table>
+  <tr>
+    <td width="50%"><img alt="The JoinDB home page in the dark theme" src="docs/screenshots/home-dark.webp" /></td>
+    <td width="50%"><img alt="The JoinDB home page in the light theme" src="docs/screenshots/home-light.webp" /></td>
+  </tr>
+</table>
 
 ## How it works
 
