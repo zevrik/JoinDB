@@ -10,14 +10,15 @@
 
 .error {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
   border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   color: var(--color-danger);
 }
 
 .list {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -25,12 +26,45 @@
 
 .item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.item:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+/* The project in the workspace right now: the brand selection look. */
+.item[data-open] {
+  border-color: var(--color-brand-violet);
+  background: color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-editor-bg));
+}
+
+/* A small initial tile, so projects are easy to tell apart at a glance. */
+.tile {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.item[data-open] .tile {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
 }
 
 .name {
@@ -41,8 +75,15 @@
 }
 
 .open {
-  color: var(--color-text-muted);
-  font-weight: 400;
+  color: var(--color-brand-cyan);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+/* Delete turns red on hover, so it never looks like the safe action. */
+.item button[aria-label^='Delete']:hover {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
 }
 
 .date {
