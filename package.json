@@ -1,13 +1,30 @@
 {
   "name": "joindb",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Nisarg Vekariya",
   "description": "Interactive DBMS simulator: build schemas, generate data, and watch queries execute step by step.",
   "homepage": "https://joindb.nisargvekariya.me/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zevrik/JoinDB.git"
   },
+  "bugs": {
+    "url": "https://github.com/zevrik/JoinDB/issues"
+  },
+  "keywords": [
+    "database",
+    "dbms",
+    "sql",
+    "query-visualizer",
+    "schema-designer",
+    "normalization",
+    "bcnf",
+    "transactions",
+    "react",
+    "typescript"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"

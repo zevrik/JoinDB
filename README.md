@@ -16,6 +16,7 @@ then watch every query run step by step: joins, indexes, locks and normal forms 
 [![Live site](https://img.shields.io/badge/live-joindb.nisargvekariya.me-7c5cff?style=for-the-badge&logo=vercel&logoColor=white)](https://joindb.nisargvekariya.me/)
 
 [![CI](https://github.com/zevrik/JoinDB/actions/workflows/ci.yml/badge.svg)](https://github.com/zevrik/JoinDB/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7c5cff.svg)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
@@ -25,6 +26,7 @@ then watch every query run step by step: joins, indexes, locks and normal forms 
 [**Open the app**](https://joindb.nisargvekariya.me/) ·
 [Features](#features) ·
 [Getting started](#getting-started) ·
+[Contributing](#contributing) ·
 [Deploy on Vercel](#deploy-on-vercel) ·
 [Roadmap](JoinDB-Roadmap.md)
 
@@ -238,9 +240,17 @@ The deploy jobs are skipped until these are set in **GitHub > Settings > Secrets
 - **CI** runs format, lint, type-check, tests and build on every pull request. It must pass before merging.
 - **AI tools write code. They never commit or push:** the maintainer reviews every diff and commits it.
 
+## Contributing
+
+Contributions, bug reports, and feature ideas are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, architecture guidelines, Conventional Commit rules, and how to open a pull request, as well as our [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+
+## License
+
+JoinDB is open-source software licensed under the [MIT License](LICENSE).
 
 <div align="center">
 <br />

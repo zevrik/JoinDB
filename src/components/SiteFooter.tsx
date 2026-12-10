@@ -24,8 +24,10 @@ const MEMBER_LINKS: readonly FooterLink[] = [
 
 const OPEN_SOURCE_LINKS = [
   { label: 'Source code', href: GITHUB_URL },
-  { label: 'Report an issue', href: `${GITHUB_URL}/issues/new` },
+  { label: 'Report an issue', href: `${GITHUB_URL}/issues/new/choose` },
+  { label: 'Contributing', href: `${GITHUB_URL}/blob/main/CONTRIBUTING.md` },
   { label: 'Security policy', href: `${GITHUB_URL}/blob/main/SECURITY.md` },
+  { label: 'MIT License', href: `${GITHUB_URL}/blob/main/LICENSE` },
 ] as const
 
 /** The footer of the site's pages (home, sign-in, dashboard); the workspace has none. */
