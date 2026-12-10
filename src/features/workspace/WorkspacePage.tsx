@@ -24,6 +24,10 @@ const TransactionsLab = lazy(() =>
   import('../transactions').then((module) => ({ default: module.TransactionsLab })),
 )
 
+const NormalizeLab = lazy(() =>
+  import('../normalize').then((module) => ({ default: module.NormalizeLab })),
+)
+
 const PANEL_ID = 'workspace-panel'
 
 export function WorkspacePage() {
@@ -67,6 +71,11 @@ export function WorkspacePage() {
         {tab === 'transactions' && (
           <Suspense fallback={<FullPageStatus message="Loading Transactions…" />}>
             <TransactionsLab onOpenSchema={openSchema} />
+          </Suspense>
+        )}
+        {tab === 'normalize' && (
+          <Suspense fallback={<FullPageStatus message="Loading Normalize…" />}>
+            <NormalizeLab />
           </Suspense>
         )}
       </main>

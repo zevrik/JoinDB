@@ -1,0 +1,134 @@
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 10%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.title code {
+  color: var(--color-syntax-type);
+  font-family: var(--font-mono);
+}
+
+/* 1NF to BCNF as rungs: those the table reaches wear the brand gradient. */
+.ladder {
+  display: flex;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-editor-bg);
+  list-style: none;
+}
+
+.rung {
+  padding: 0.15rem var(--space-3);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.rung[data-reached='true'] {
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.key {
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-editor-bg));
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.good {
+  margin: 0;
+  color: var(--color-matched);
+  font-size: var(--font-size-sm);
+}
+
+.violations {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.violation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-discarded);
+  border-radius: var(--radius);
+  background: var(--color-editor-bg);
+  font-size: var(--font-size-sm);
+}
+
+.badge {
+  flex: none;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-discarded) 16%, transparent);
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}

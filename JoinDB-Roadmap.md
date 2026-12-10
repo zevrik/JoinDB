@@ -161,6 +161,8 @@ shared/{shortId}           -> snapshot, ownerUid, createdAt
 - Performance pass (virtualized lists, workers), keyboard shortcuts, empty states, mobile layout.
 - Landing page with a live demo.
 
+**Done when:** a table splits into 3NF with before/after tables animating apart, every tab has an empty state and works on a phone-width screen, and a signed-out visitor sees a landing page with a live demo.
+
 ---
 
 ## 4. Motion and visuals guide
