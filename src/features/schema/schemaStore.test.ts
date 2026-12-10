@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXAMPLE_SCHEMA_SQL } from '../../engine/schema/exampleSchema'
+import { generateSchemaSql } from '../../engine/schema/generateSchemaSql'
 import { sequentialIds } from '../../test/ids'
 import { createSchemaStore } from './schemaStore'
 
@@ -109,5 +110,24 @@ describe('schema store', () => {
     const tableId = store.getState().addTable()
     store.getState().moveTable(tableId, { x: 500, y: 120 })
     expect(store.getState().positions[tableId]).toEqual({ x: 500, y: 120 })
+  })
+
+  it('swaps in a saved schema with its card positions and regenerated SQL', () => {
+    const saved = storeWithExample().getState()
+    const [first, second] = saved.schema.tables
+    if (!first || !second) throw new Error('example schema changed')
+    const store = createSchemaStore(sequentialIds('other'))
+    store.getState().editSql('CREATE TABLE half_typed (')
+    store.getState().applySql()
+    expect(store.getState().parseError).not.toBeNull()
+
+    store.getState().replaceSchema(saved.schema, { [first.id]: { x: 900, y: 10 } })
+    const state = store.getState()
+    expect(state.schema).toBe(saved.schema)
+    expect(state.sql).toBe(generateSchemaSql(saved.schema))
+    expect(state.parseError).toBeNull()
+    expect(state.positions[first.id]).toEqual({ x: 900, y: 10 })
+    // A table without a saved position still gets a spot of its own.
+    expect(state.positions[second.id]).toBeDefined()
   })
 })

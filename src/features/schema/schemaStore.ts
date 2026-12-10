@@ -36,6 +36,8 @@ export type SchemaActions = {
   /** Replaces the SQL panel's text and parses it straight away. */
   loadSql: (sql: string) => void
   moveTable: (tableId: string, position: XYPosition) => void
+  /** Swaps in a whole schema, e.g. from a saved project or a share link. */
+  replaceSchema: (schema: Schema, positions: Record<string, XYPosition>) => void
 }
 
 export type SchemaStore = SchemaState & SchemaActions
@@ -116,6 +118,16 @@ export function createSchemaStore(createId: IdFactory = () => crypto.randomUUID(
 
       moveTable: (tableId, position) =>
         set((state) => ({ positions: { ...state.positions, [tableId]: position } })),
+
+      replaceSchema: (schema, positions) =>
+        set({
+          schema,
+          positions: placeNewTables(schema, positions),
+          sql: generateSchemaSql(schema),
+          parseError: null,
+          warnings: [],
+          flash: null,
+        }),
     }
   })
 }

@@ -15,6 +15,13 @@
   background: var(--color-surface);
 }
 
+.project {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .brand {
   font-weight: 700;
   letter-spacing: 0.02em;

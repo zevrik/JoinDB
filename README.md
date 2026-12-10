@@ -71,6 +71,16 @@ The deploy jobs are skipped until these are set in **GitHub > Settings > Secrets
 
 `firebase init hosting:github` can create the service account and secret for you.
 
+### Firestore
+
+Saved projects and share links live in Firestore. The workflow deploys Hosting only, so deploy the security rules in [firestore.rules](firestore.rules) yourself whenever they change:
+
+```
+firebase deploy --only firestore:rules
+```
+
+Create the Firestore database in the Firebase console first (Native mode). Users can read and write only `users/{uid}/projects/...`; `shared/{id}` documents can be opened by anyone with the link, created by signed-in users and never changed. Documents hold the schema, generator settings, seed, indexes and queries as JSON text, never generated rows.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for how to report a vulnerability.

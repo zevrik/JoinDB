@@ -1,7 +1,13 @@
 export const ROUTES = {
   workspace: '/',
   signIn: '/sign-in',
+  share: '/share/:id',
 } as const
+
+/** The path of a share link; the id is made of letters and digits only. */
+export function sharePath(id: string): string {
+  return `/share/${encodeURIComponent(id)}`
+}
 
 /**
  * Where to send the user after sign-in. Only same-origin app paths are accepted, so a crafted

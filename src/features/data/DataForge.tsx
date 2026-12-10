@@ -41,7 +41,15 @@ export function DataForge({ onOpenSchema }: DataForgeProps) {
   const summaries = job.result?.summary.tables
   return (
     <div className={styles.forge}>
-      <DataToolbar seed={seed} onSeedChange={setSeed} onNewSeed={newSeed} job={job} />
+      <DataToolbar
+        seed={seed}
+        onSeedChange={setSeed}
+        onNewSeed={newSeed}
+        job={job}
+        schema={schema}
+        config={config}
+        table={selected}
+      />
       <div className={styles.body}>
         <TableList
           tables={tables}
