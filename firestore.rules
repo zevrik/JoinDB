@@ -11,16 +11,22 @@ service cloud.firestore {
       allow create, update: if isUser(uid) && validProject(request.resource.data);
     }
 
-    // Share links: anyone with the link can open one, signed-in users can create one for
-    // themselves, and nobody can change or delete one. Listing is refused, so share ids cannot be
-    // enumerated; a link is only as public as the people it was sent to.
+    // Share links. A share has the id of the project it shows, so a project has one link.
+    // Anyone with the link can read it; listing is refused, so links cannot be enumerated.
+    // Only the project's owner can create, update or delete it: a link never lets anyone else
+    // change anything. Saving a copy writes to the viewer's own users/{uid}/projects instead.
     match /shared/{shareId} {
       allow get: if true;
       allow list: if false;
       allow create: if request.auth != null
-        && shareId.matches('^[A-Za-z0-9]{12}$')
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/projects/$(shareId))
         && validShare(request.resource.data);
-      allow update, delete: if false;
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && validShare(request.resource.data);
+      // Deleting a project deletes its link in the same batch; a project never shared has none.
+      allow delete: if request.auth != null
+        && (resource == null || resource.data.ownerUid == request.auth.uid);
     }
 
     function isUser(uid) {

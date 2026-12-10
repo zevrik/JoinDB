@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
 import { getProjectsRepository, type SharedProject } from '../../lib/projectsRepository'
-import { ROUTES } from '../../lib/routes'
+import { projectPath, ROUTES, sharePath } from '../../lib/routes'
 import { useAuth } from '../auth/useAuth'
 import { ExportButtons } from '../data'
-import { forkSnapshot, hasUnsavedChanges } from './projectActions'
+import { saveSharedCopy } from './projectActions'
 import styles from './SharedProject.module.css'
 import { SharedQueries } from './SharedQueries'
 import { SharedTables } from './SharedTables'
@@ -19,7 +19,12 @@ type Loaded =
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' })
 
-/** A share link: a read-only copy anyone can open, and fork once signed in. */
+/** Set on the way back from signing in, so the save the visitor asked for finishes by itself. */
+const SAVE_PARAM = 'save'
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** A share link: a read-only copy anyone can open, and save to their own projects once signed in. */
 export function SharePage() {
   const { id = '' } = useParams()
   // Keyed by id, so following another share link shows the loading state again.
@@ -53,7 +58,7 @@ export function SharePage() {
         <p className={styles.note} role="alert">
           {loaded.message}
         </p>
-        <Link className={styles.link} to={ROUTES.workspace}>
+        <Link className={styles.link} to={ROUTES.home}>
           Go to JoinDB
         </Link>
       </main>
@@ -66,29 +71,59 @@ function SharedProjectView({ shared }: { shared: SharedProject }) {
   const { snapshot, createdAt } = shared
   const { state } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
+  const [params] = useSearchParams()
   const preview = useSharedPreview(snapshot.schema, snapshot.data)
-  const signedIn = state.status === 'signed-in'
+  const uid = state.status === 'signed-in' ? state.user.uid : null
+  // The owner's own link: their project is one click away, no copy needed.
+  const own = uid !== null && uid === shared.ownerUid
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const fork = async () => {
-    if (!signedIn) {
-      navigate(ROUTES.signIn, { state: { from: location.pathname } })
-      return
+  /** Saves the copy as a new project of the reader's own (never touching the owner's) and opens it. */
+  const copyAndOpen = async (reader: string) => {
+    try {
+      const id = await saveSharedCopy(reader, snapshot)
+      // Opening it asks first if the reader's workspace has unsaved work (useProjectRoute).
+      void navigate(projectPath(id))
+    } catch (caught) {
+      setError(`Could not save a copy: ${messageOf(caught)}`)
+      setSaving(false)
     }
-    if (
-      (await hasUnsavedChanges()) &&
-      !window.confirm('Your workspace has unsaved changes. Replace them with this copy?')
-    ) {
-      return
-    }
-    await forkSnapshot(snapshot)
-    navigate(ROUTES.workspace)
   }
+
+  const saveCopy = () => {
+    if (uid === null) {
+      void navigate(ROUTES.signIn, {
+        state: { from: `${sharePath(shared.id)}?${SAVE_PARAM}=1` },
+      })
+      return
+    }
+    setSaving(true)
+    setError(null)
+    void copyAndOpen(uid)
+  }
+
+  // Back from signing in to save a copy: finish it once, and leave no ?save=1 to repeat it.
+  const wantsSave = params.get(SAVE_PARAM) === '1'
+  const finished = useRef(false)
+  useEffect(() => {
+    if (!wantsSave || uid === null || finished.current) return
+    finished.current = true
+    if (own) {
+      void navigate(projectPath(shared.id), { replace: true })
+      return
+    }
+    saveSharedCopy(uid, snapshot).then(
+      (id) => void navigate(projectPath(id), { replace: true }),
+      (caught: unknown) => setError(`Could not save a copy: ${messageOf(caught)}`),
+    )
+  })
+  const busy = saving || (wantsSave && uid !== null && !own && error === null)
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link className={styles.brand} to={ROUTES.workspace} aria-label="JoinDB">
+        <Link className={styles.brand} to={ROUTES.home} aria-label="JoinDB">
           <BrandMark className={styles.brandMark} />
           <BrandWordmark className={styles.brandWordmark} />
         </Link>
@@ -98,11 +133,24 @@ function SharedProjectView({ shared }: { shared: SharedProject }) {
             Read-only copy{createdAt ? `, shared on ${DATE_FORMAT.format(createdAt)}` : ''}. Seed{' '}
             {snapshot.data.seed}: the rows below are generated from it, the same as the owner’s.
           </p>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <div className={styles.actions}>
-          <Button onClick={() => void fork()} disabled={state.status === 'loading'}>
-            {signedIn ? 'Fork into my workspace' : 'Sign in to fork'}
-          </Button>
+          {own ? (
+            <Button onClick={() => void navigate(projectPath(shared.id))}>Open my project</Button>
+          ) : (
+            <Button
+              onClick={saveCopy}
+              disabled={state.status === 'loading' || busy}
+              aria-busy={busy}
+            >
+              {busy ? 'Saving…' : 'Save to my projects'}
+            </Button>
+          )}
           <ExportButtons schema={snapshot.schema} config={snapshot.data} name={snapshot.name} />
         </div>
       </header>

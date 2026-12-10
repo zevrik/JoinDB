@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeAuthValue, signedIn } from '../../test/authTestUtils'
 import { AuthContext } from '../auth/authContext'
+import type { ProjectRouteStatus } from '../projects'
 import { WorkspacePage } from './WorkspacePage'
+
+// Tests set this to see the page while the project in the URL is opening or has failed.
+const route = vi.hoisted(() => ({ status: { kind: 'ready' } as ProjectRouteStatus }))
 
 // The studios need layout APIs and workers that jsdom lacks; each is tested on its own.
 vi.mock('../schema', () => ({ SchemaStudio: () => <p>schema studio</p> }))
@@ -23,7 +27,15 @@ vi.mock('../normalize', () => ({ NormalizeLab: () => <p>normalize lab</p> }))
 vi.mock('../projects', () => ({
   ProjectMenu: () => <p>project menu</p>,
   ShareButton: () => <button type="button">Share</button>,
+  // Opening the project in the URL is tested in projectRoutes.test.tsx.
+  useProjectRoute: () => route.status,
+  hasUnsavedChanges: async () => false,
+  clearWorkspace: async () => {},
 }))
+
+afterEach(() => {
+  route.status = { kind: 'ready' }
+})
 
 /** Shows the router's current URL and offers a Back button, as the browser would. */
 function Browser() {
@@ -171,12 +183,28 @@ describe('WorkspacePage', () => {
     expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
   })
 
-  it('signs out from the account menu', () => {
+  it('waits while the project in the URL opens', () => {
+    route.status = { kind: 'opening' }
+    renderPage('/projects/p1')
+    expect(screen.getByText('Opening your project…')).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Schema' })).toBeNull()
+  })
+
+  it('says why a project cannot open, with a way back to the list', () => {
+    route.status = { kind: 'error', message: 'That project no longer exists.' }
+    renderPage('/projects/gone')
+    expect(screen.getByRole('heading', { name: 'Cannot open this project' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('That project no longer exists.')
+    fireEvent.click(screen.getByRole('link', { name: 'Back to your projects' }))
+    expect(url()).toBe('/projects')
+  })
+
+  it('signs out from the account menu', async () => {
     const { signOut } = renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }))
     const menu = screen.getByRole('menu', { name: 'Account: Ada Lovelace' })
     expect(within(menu).getByText('ada@example.com')).toBeTruthy()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Sign out' }))
-    expect(signOut).toHaveBeenCalledOnce()
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce())
   })
 })

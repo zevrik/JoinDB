@@ -118,6 +118,49 @@
   color: var(--color-text);
 }
 
+/*
+ * The light theme (lib/theme.ts sets data-theme on <html>). Only colours change; every component
+ * reads these same tokens. Text colours keep 4.5:1 on the surfaces, and the chart series were
+ * re-checked on white (series 4 is darker here so it keeps 3:1).
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: #f4f5fb;
+  --color-surface: #ffffff;
+  --color-surface-raised: #eef0f8;
+  --color-border: #d9ddec;
+  --color-text: #151933;
+  --color-text-muted: #565d80;
+
+  --color-danger: #cf2c43;
+  --color-warning: #a86a00;
+  --color-focus: #0b7fd6;
+  --color-flash: rgb(110 77 255 / 0.2);
+
+  --color-scanned: #2463eb;
+  --color-matched: #0f8a5f;
+  --color-discarded: #d3354a;
+
+  --color-chart-bar: #6f5cf5;
+  --color-chart-bar-active: #4a36d6;
+  --color-series-4: #b47700;
+
+  --shadow-raised: 0 8px 24px rgb(23 27 60 / 0.12);
+  --shadow-glow: 0 6px 20px rgb(110 77 255 / 0.22);
+
+  --color-editor-bg: #f8f9fd;
+  --color-editor-gutter: #858ba8;
+  --color-syntax-keyword: #6a46e8;
+  --color-syntax-type: #08789a;
+  --color-syntax-builtin: #2b5bd7;
+  --color-syntax-string: #a2510c;
+  --color-syntax-number: #b42a73;
+  --color-syntax-comment: #686f8f;
+  --color-syntax-operator: #4b5274;
+  --color-syntax-punctuation: #5c6385;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
@@ -256,4 +299,116 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
 
 input[type='range']:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+/*
+ * Dropdowns. Every select draws its own chevron, so the native arrow goes. Where the browser
+ * supports customizable selects (Chromium 135+), the open list is themed too: the app's surface,
+ * a violet hover and a violet tick on the chosen option. Elsewhere the list stays native, with
+ * the dark colours below.
+ */
+select {
+  appearance: none;
+}
+
+option,
+optgroup {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  /* A customizable select lays its label out itself; keep the text in the middle of the box. */
+  select {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
+  select:open {
+    border-color: var(--color-brand-violet);
+  }
+
+  ::picker(select) {
+    max-block-size: min(22rem, 60vh);
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised), var(--shadow-glow);
+    color: var(--color-text);
+    /* The ::-webkit-scrollbar theme does not reach the picker; the standard properties do. */
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+    transition:
+      opacity var(--duration-fast) ease,
+      translate var(--duration-fast) ease;
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  /* A group's label: small, muted capitals, like the section labels in the app. */
+  optgroup {
+    padding: var(--space-1) 0 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  optgroup + optgroup {
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-border);
+  }
+
+  option {
+    gap: var(--space-2);
+    padding: 0.35rem var(--space-3);
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease;
+  }
+
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: color-mix(in srgb, var(--color-brand-violet) 16%, transparent);
+  }
+
+  option:checked {
+    background: color-mix(in srgb, var(--color-brand-violet) 26%, transparent);
+    font-weight: 600;
+  }
+
+  option::checkmark {
+    color: var(--color-brand-violet);
+  }
+
+  option:disabled {
+    color: var(--color-text-muted);
+    cursor: default;
+  }
 }

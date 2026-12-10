@@ -22,7 +22,7 @@ export const PROJECT_LIST_LIMIT = 50
 
 export const fakeStorage = {
   projects: new Map<string, { uid: string; json: string; updatedAt: Date }>(),
-  shared: new Map<string, string>(),
+  shared: new Map<string, { ownerUid: string; json: string }>(),
   next: 0,
   reset() {
     this.projects.clear()
@@ -64,21 +64,29 @@ const repository: ProjectsRepository = {
   },
   remove: async (_uid, id) => {
     fakeStorage.projects.delete(id)
+    fakeStorage.shared.delete(id)
   },
-  share: async (_uid, snapshot) => {
-    const id = `Share${String((fakeStorage.next += 1)).padStart(7, '0')}`
-    fakeStorage.shared.set(id, encodeSnapshot(snapshot))
-    return id
+  share: async (uid, projectId, snapshot) => {
+    // As the rules: only the owner of a saved project can share it, under the project's id.
+    if (fakeStorage.projects.get(projectId)?.uid !== uid) {
+      throw new ProjectsError('denied', 'You do not have access to this.')
+    }
+    fakeStorage.shared.set(projectId, { ownerUid: uid, json: encodeSnapshot(snapshot) })
   },
   loadShared: async (id) => {
-    const text = fakeStorage.shared.get(id)
-    if (!text) {
+    const shared = fakeStorage.shared.get(id)
+    if (!shared) {
       throw new ProjectsError(
         'not-found',
         'This share link does not exist. Check that it was copied whole.',
       )
     }
-    return { id, snapshot: decoded(text), createdAt: new Date('2026-03-04T05:06:07Z') }
+    return {
+      id,
+      snapshot: decoded(shared.json),
+      createdAt: new Date('2026-03-04T05:06:07Z'),
+      ownerUid: shared.ownerUid,
+    }
   },
 }
 

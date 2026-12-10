@@ -1,0 +1,190 @@
+.dashboard {
+  display: grid;
+  gap: var(--space-5);
+  width: min(72rem, 100%);
+  margin: 0 auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.note,
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+.error {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  color: var(--color-danger);
+}
+
+/* A dashed brand frame around the hint, like the empty stages in the workspace. */
+.empty {
+  display: grid;
+  place-content: center;
+  min-height: 12rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.empty p {
+  max-width: 30rem;
+  margin: 0;
+  padding: var(--space-6) var(--space-8);
+  border: 1px dashed color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-brand-violet) 5%, transparent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole card opens the project: the link stretches over it, the delete button sits above. */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    translate var(--duration-fast) ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-brand-indigo) 8%, var(--color-editor-bg));
+}
+
+/* The project in the workspace right now. */
+.card[data-open] {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 65%, var(--color-border));
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.link {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.date {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.card[data-open] .date {
+  color: var(--color-brand-cyan);
+}
+
+.delete {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+.delete svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.3;
+}
+
+.card:hover .delete,
+.delete:focus-visible {
+  opacity: 1;
+}
+
+/* Delete turns red on hover, so it never looks like the safe action. */
+.delete:hover {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+}

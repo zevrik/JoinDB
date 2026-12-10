@@ -6,7 +6,7 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { firebaseAuth, missingFirebaseEnv } from '../../lib/firebase'
 import {
   AuthContext,
@@ -34,10 +34,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     firebaseAuth ? { status: 'loading' } : { status: 'signed-out' },
   )
 
+  // Set while this tab signs out, so the signed-out state can say the user chose it.
+  const signingOut = useRef(false)
+
   useEffect(() => {
     if (!firebaseAuth) return
     return onAuthStateChanged(firebaseAuth, (user) => {
-      setState(user ? { status: 'signed-in', user: toAppUser(user) } : { status: 'signed-out' })
+      if (user) {
+        setState({ status: 'signed-in', user: toAppUser(user) })
+        return
+      }
+      setState(
+        signingOut.current ? { status: 'signed-out', byUser: true } : { status: 'signed-out' },
+      )
+      signingOut.current = false
     })
   }, [])
 
@@ -51,7 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithPopup(firebaseAuth, createProvider(provider))
       },
       signOut: async () => {
-        if (firebaseAuth) await firebaseSignOut(firebaseAuth)
+        if (!firebaseAuth) return
+        signingOut.current = true
+        try {
+          await firebaseSignOut(firebaseAuth)
+        } catch (error) {
+          signingOut.current = false
+          throw error
+        }
       },
     }),
     [state],

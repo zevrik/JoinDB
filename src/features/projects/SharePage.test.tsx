@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateDataset } from '../../engine/data/generateDataset'
 import type { DataConfig } from '../../engine/data/types'
@@ -80,6 +80,19 @@ const SIGNED_IN = auth({
   status: 'signed-in',
   user: { uid: 'reader', displayName: 'Reader', email: null, photoURL: null },
 })
+const OWNER = auth({
+  status: 'signed-in',
+  user: { uid: 'owner', displayName: 'Owner', email: null, photoURL: null },
+})
+
+function SignInProbe() {
+  const { state } = useLocation()
+  return <p>sign-in page, then {JSON.stringify(state)}</p>
+}
+
+function ProjectProbe() {
+  return <p>workspace {useParams().projectId}</p>
+}
 
 function openShareLink(path: string, value: AuthContextValue) {
   return render(
@@ -87,8 +100,9 @@ function openShareLink(path: string, value: AuthContextValue) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/share/:id" element={<SharePage />} />
-          <Route path="/sign-in" element={<p>sign-in page</p>} />
-          <Route path="/" element={<p>workspace</p>} />
+          <Route path="/sign-in" element={<SignInProbe />} />
+          <Route path="/projects/:projectId" element={<ProjectProbe />} />
+          <Route path="/" element={<p>home page</p>} />
         </Routes>
       </MemoryRouter>
     </AuthContext>,
@@ -123,7 +137,9 @@ describe('share links', () => {
     const { seed, rowCounts, generators } = dataStore.getState()
     const { dataset } = generateDataset(schema, { seed, rowCounts, generators })
     const path = await shareFromMenu()
-    expect(path).toMatch(/^\/share\/Share\d{7}$/)
+    // The link is the owner's project id: the share went with a save.
+    const [projectId] = [...fakeStorage.projects.keys()]
+    expect(path).toBe(`/share/${projectId}`)
 
     // A private window: nobody signed in, nothing in the workspace.
     resetWorkspace()
@@ -148,47 +164,54 @@ describe('share links', () => {
     expect(screen.getByText('SELECT COUNT(*) FROM orders')).toBeTruthy()
     expect(screen.getByText(/Seed 777/)).toBeTruthy()
 
-    // Forking needs an account: the visitor is sent to sign in, and back here afterwards.
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in to fork' }))
-    expect(screen.getByText('sign-in page')).toBeTruthy()
+    // Saving a copy needs an account: the visitor signs in, then comes back to finish the save.
+    fireEvent.click(screen.getByRole('button', { name: 'Save to my projects' }))
+    expect(screen.getByText(`sign-in page, then {"from":"${path}?save=1"}`)).toBeTruthy()
   })
 
-  it('forks into the workspace of a signed-in reader as a new, unsaved project', async () => {
+  it("saves a copy to a signed-in reader's own projects and opens it, leaving the owner's alone", async () => {
     fillWorkspace()
-    const shared = schemaStore.getState().schema
     const path = await shareFromMenu()
+    const [ownerProject] = [...fakeStorage.projects.entries()]
     resetWorkspace()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     openShareLink(path, SIGNED_IN)
 
-    const fork = await screen.findByRole('button', { name: 'Fork into my workspace' })
+    const save = await screen.findByRole('button', { name: 'Save to my projects' })
     await act(async () => {
-      fireEvent.click(fork)
+      fireEvent.click(save)
     })
-    expect(await screen.findByText('workspace')).toBeTruthy()
-    expect(schemaStore.getState().schema).toEqual(shared)
-    expect(dataStore.getState().seed).toBe(777)
-    expect(theaterStore.getState().sql).toBe(THEATER_SQL)
-    expect(projectStore.getState()).toMatchObject({ projectId: null, name: 'Shop demo (copy)' })
-    // The workspace was empty, so nothing had to be confirmed.
-    expect(window.confirm).not.toHaveBeenCalled()
+    const copies = [...fakeStorage.projects.entries()].filter(([, p]) => p.uid === 'reader')
+    expect(copies).toHaveLength(1)
+    const [copyId, copy] = copies[0] ?? []
+    expect(await screen.findByText(`workspace ${copyId}`)).toBeTruthy()
+    expect(copy?.json).toBe(ownerProject?.[1].json)
+    // The owner's project and link are untouched.
+    expect(fakeStorage.projects.get(ownerProject?.[0] ?? '')).toEqual(ownerProject?.[1])
+    expect(fakeStorage.shared.size).toBe(1)
   })
 
-  it('asks before a fork replaces unsaved work', async () => {
+  it('finishes the save by itself after the visitor signs in', async () => {
     fillWorkspace()
     const path = await shareFromMenu()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    openShareLink(path, SIGNED_IN)
-    const fork = await screen.findByRole('button', { name: 'Fork into my workspace' })
-    await act(async () => {
-      fireEvent.click(fork)
-    })
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(screen.queryByText('workspace')).toBeNull()
+    openShareLink(`${path}?save=1`, SIGNED_IN)
+    const copy = await screen.findByText(/^workspace /)
+    const copies = [...fakeStorage.projects.entries()].filter(([, p]) => p.uid === 'reader')
+    expect(copies).toHaveLength(1)
+    expect(copy.textContent).toBe(`workspace ${copies[0]?.[0]}`)
+  })
+
+  it('takes the owner to their own project instead of making a copy', async () => {
+    fillWorkspace()
+    const path = await shareFromMenu()
+    openShareLink(path, OWNER)
+    const open = await screen.findByRole('button', { name: 'Open my project' })
+    fireEvent.click(open)
+    expect(screen.getByText(`workspace ${path.split('/').at(-1)}`)).toBeTruthy()
+    expect(fakeStorage.projects.size).toBe(1)
   })
 
   it('explains a link that does not exist', async () => {
-    openShareLink('/share/Nope00000000', SIGNED_OUT)
+    openShareLink('/share/Nope0000000000000000', SIGNED_OUT)
     expect((await screen.findByRole('alert')).textContent).toMatch(/does not exist/)
   })
 })

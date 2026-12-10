@@ -24,9 +24,10 @@ export function ShareDialog({ url, onClose }: ShareDialogProps) {
   return (
     <Dialog title="Share link" onClose={onClose}>
       <p className={styles.text}>
-        Anyone with this link sees a read-only copy of the project as it is now: the schema, the
-        data settings and seed, the indexes and the queries. They can fork it into their own
-        workspace. Later changes are not shared; share again to send them.
+        Anyone with this link sees a read-only copy of the project as saved now: the schema, the
+        data settings and seed, the indexes and the queries. They can save a copy to their own
+        projects, but nobody can change yours. This project keeps this one link: after more changes,
+        share again to update what it shows.
       </p>
       <div className={styles.row}>
         <input

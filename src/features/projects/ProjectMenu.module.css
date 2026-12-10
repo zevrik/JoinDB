@@ -87,7 +87,10 @@
   color: var(--color-text);
 }
 
-/* One-row header (the workspace header's breakpoint): the name keeps its width up to 16rem. */
+/*
+ * One-row header (the workspace header's breakpoint): the name keeps its width up to 16rem instead
+ * of squeezing; the save status beside it has a slot of its own fixed size (SaveStatus.module.css).
+ */
 @media (min-width: 1281px) {
   .nameButton,
   .nameInput {
@@ -110,71 +113,4 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.statusText {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  max-width: 16rem;
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A dot before the state, so it reads at a glance; the words say the same for everyone. */
-.statusText[data-tone]::before {
-  flex: 0 0 auto;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--dot, var(--color-text-muted));
-  content: '';
-}
-
-.statusText[data-tone='saved'],
-.statusText[data-tone='success'] {
-  --dot: var(--color-matched);
-}
-
-.statusText[data-tone='dirty'] {
-  --dot: var(--color-warning);
-}
-
-.statusText[data-tone='error'] {
-  --dot: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.saveButton {
-  flex: 0 0 auto;
-  height: 1.6rem;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) - 2px);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.saveButton:hover {
-  border-color: var(--color-text-muted);
-}
-
-.saveButton:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
 }

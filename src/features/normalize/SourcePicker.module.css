@@ -27,7 +27,6 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  appearance: none;
   transition: border-color var(--duration-fast) ease;
 }
 
@@ -38,10 +37,4 @@
 .picker select:focus-visible {
   border-color: var(--color-brand-violet);
   outline-offset: 0;
-}
-
-.picker option,
-.picker optgroup {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }

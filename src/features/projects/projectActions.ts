@@ -105,28 +105,47 @@ export async function saveProject(uid: string): Promise<void> {
   }
 }
 
-/** Freezes the workspace as it is now under a new link. Later edits are not shared. */
+/**
+ * Shares the project under its own id, so a project has one link that never changes. The project
+ * is saved first (when it changed), and the link shows exactly what is saved; sharing again after
+ * more edits updates what the same link shows.
+ */
 export async function shareProject(uid: string): Promise<void> {
   const store = projectStore.getState()
   if (store.task) return
   store.started('sharing')
   try {
-    const id = await getProjectsRepository().share(uid, await capture())
-    projectStore.getState().succeeded({ shareUrl: `${window.location.origin}${sharePath(id)}` })
+    const snapshot = await capture()
+    const savedJson = encodeSnapshot(snapshot)
+    const repository = getProjectsRepository()
+    const projectId =
+      store.projectId !== null && savedJson === store.savedJson
+        ? store.projectId
+        : await repository.save(uid, store.projectId, snapshot)
+    // Saved before sharing: if sharing fails, the next save still updates this same project.
+    projectStore.setState({ projectId, name: snapshot.name, savedJson, dirty: false })
+    await repository.share(uid, projectId, snapshot)
+    projectStore
+      .getState()
+      .succeeded({ shareUrl: `${window.location.origin}${sharePath(projectId)}` })
   } catch (error) {
     projectStore.getState().failed(`Could not share: ${messageOf(error)}`)
   }
 }
 
-export async function openProject(uid: string, id: string): Promise<void> {
+/** Loads a saved project into the workspace; the error message when it could not. */
+export async function openProject(uid: string, id: string): Promise<string | null> {
   const store = projectStore.getState()
-  if (store.task) return
+  if (store.task) return 'Another action is still running. Try again in a moment.'
   store.started('opening')
   try {
     const { snapshot } = await getProjectsRepository().load(uid, id)
     projectStore.getState().succeeded(await open(snapshot, id, true), `Opened ${snapshot.name}`)
+    return null
   } catch (error) {
-    projectStore.getState().failed(`Could not open: ${messageOf(error)}`)
+    const message = `Could not open: ${messageOf(error)}`
+    projectStore.getState().failed(message)
+    return message
   }
 }
 
@@ -135,10 +154,15 @@ export async function startNewProject(): Promise<void> {
   projectStore.getState().succeeded(await open(emptySnapshot(), null, true))
 }
 
-/** Copies a shared project into the workspace as a new, unsaved project. */
-export async function forkSnapshot(snapshot: ProjectSnapshot): Promise<void> {
-  const copy = { ...snapshot, name: readName(`${snapshot.name} (copy)`) }
-  projectStore.getState().succeeded(await open(copy, null, false), `Forked ${snapshot.name}`)
+/** Saves a shared project as a new project of the user's own; returns its id. */
+export function saveSharedCopy(uid: string, snapshot: ProjectSnapshot): Promise<string> {
+  return getProjectsRepository().save(uid, null, snapshot)
+}
+
+/** Empties the workspace on sign-out, so the next person on this browser starts clean. */
+export async function clearWorkspace(): Promise<void> {
+  projectStore.setState(projectStore.getInitialState())
+  await startNewProject()
 }
 
 export function listProjects(uid: string): Promise<ProjectSummary[]> {

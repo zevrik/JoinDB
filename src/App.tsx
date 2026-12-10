@@ -6,9 +6,11 @@ import { PageTransition } from './components/PageTransition'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { SignInPage } from './features/auth/SignInPage'
+import { HomePage } from './features/landing'
 import { SharePage } from './features/projects'
+import { DashboardPage } from './features/workspace/DashboardPage'
 import { WorkspacePage } from './features/workspace/WorkspacePage'
-import { ROUTES } from './lib/routes'
+import { pageKey, ROUTES } from './lib/routes'
 
 export function App() {
   return (
@@ -26,10 +28,18 @@ export function App() {
 function AnimatedRoutes() {
   const location = useLocation()
 
-  // Keying <Routes> by path lets AnimatePresence play the old page's exit before the new enters.
+  // Keying <Routes> by page lets AnimatePresence play the old page's exit before the new enters.
   return (
     <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={pageKey(location.pathname)}>
+        <Route
+          path={ROUTES.home}
+          element={
+            <PageTransition>
+              <HomePage />
+            </PageTransition>
+          }
+        />
         <Route
           path={ROUTES.signIn}
           element={
@@ -50,7 +60,18 @@ function AnimatedRoutes() {
           }
         />
         <Route
-          path={ROUTES.workspace}
+          path={ROUTES.projects}
+          element={
+            <RequireAuth>
+              <PageTransition>
+                <DashboardPage />
+              </PageTransition>
+            </RequireAuth>
+          }
+        />
+        {/* One route for /projects/new and /projects/:id, so the first save keeps the page. */}
+        <Route
+          path={ROUTES.project}
           element={
             <RequireAuth>
               <PageTransition>
@@ -59,7 +80,7 @@ function AnimatedRoutes() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<Navigate to={ROUTES.workspace} replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
       </Routes>
     </AnimatePresence>
   )

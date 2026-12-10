@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXAMPLE_SCHEMA_SQL } from '../../engine/schema/exampleSchema'
 import { decodeSnapshot } from '../../lib/projectSnapshot'
@@ -26,12 +27,20 @@ function resetWorkspace() {
   projectStore.setState(projectStore.getInitialState())
 }
 
+/** Shows where the menu sent the user, as the address bar would. */
+function Address() {
+  const location = useLocation()
+  const fresh = (location.state as { fresh?: boolean } | null)?.fresh ? ' (fresh)' : ''
+  return <span data-testid="url">{location.pathname + fresh}</span>
+}
+
 function renderHeader() {
   render(
-    <>
+    <MemoryRouter initialEntries={['/projects/new']}>
       <ProjectMenu uid="u1" />
       <ShareButton uid="u1" />
-    </>,
+      <Address />
+    </MemoryRouter>,
   )
 }
 
@@ -58,11 +67,6 @@ async function choose(item: string | RegExp) {
     fireEvent.click(within(menu).getByRole('menuitem', { name: item }))
   })
   await settled()
-}
-
-async function openProjectsDialog() {
-  await choose('Open project…')
-  return screen.findByRole('dialog', { name: 'Projects' })
 }
 
 describe('ProjectMenu', () => {
@@ -97,9 +101,9 @@ describe('ProjectMenu', () => {
     // Only settings are stored: no generated rows.
     expect(fakeStorage.projects.get(id)?.json).not.toMatch(/"rows"/)
 
-    // An edit shows up as unsaved, with a Save button right there.
+    // An edit shows up as not saved; Ctrl+S saves it to the same project.
     act(() => dataStore.getState().setSeed(99))
-    await waitFor(() => expect(status()).toBe('Unsaved changes'), { timeout: 3000 })
+    await waitFor(() => expect(status()).toBe('Not saved'), { timeout: 3000 })
     await act(async () => {
       fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     })
@@ -107,7 +111,8 @@ describe('ProjectMenu', () => {
     expect(fakeStorage.projects.size).toBe(1)
     expect(savedSnapshot(id).data.seed).toBe(99)
     expect(status()).toBe('Saved')
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+
+    expect(screen.queryByRole('button', { name: 'Not saved' })).toBeNull()
   })
 
   it('keeps the old name on Escape, and the new one on clicking away', () => {
@@ -132,77 +137,27 @@ describe('ProjectMenu', () => {
     expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: /Rename/ })).toBeNull()
   })
 
-  it('saves from the Save button next to the status', async () => {
+  it('saves from the "Not saved" chip, which is a button only while there is something to save', async () => {
     renderHeader()
+    expect(screen.queryByRole('button', { name: 'Not saved' })).toBeNull()
     act(() => schemaStore.getState().loadSql('CREATE TABLE t (id INTEGER);'))
-    const save = await screen.findByRole('button', { name: 'Save' }, { timeout: 3000 })
+    const chip = await screen.findByRole('button', { name: 'Not saved' }, { timeout: 3000 })
     await act(async () => {
-      fireEvent.click(save)
+      fireEvent.click(chip)
     })
     await settled()
     expect(fakeStorage.projects.size).toBe(1)
+    expect(status()).toBe('Saved')
   })
 
-  it('opens a saved project, asking first when the open one has unsaved changes', async () => {
-    schemaStore.getState().loadSql('CREATE TABLE first_one (id INTEGER PRIMARY KEY);')
+  it('goes to a fresh new project, or to the projects dashboard, from the menu', async () => {
     renderHeader()
-    await choose(/^Save/)
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-
-    // Start over with a new project, which has unsaved work once a table is added.
+    const url = () => screen.getByTestId('url').textContent
     await choose('New project')
-    await waitFor(() => expect(schemaStore.getState().schema.tables).toEqual([]))
-    expect(confirm).not.toHaveBeenCalled()
-    act(() => schemaStore.getState().loadSql('CREATE TABLE second_one (id INTEGER);'))
-
-    const dialog = await openProjectsDialog()
-    const item = await within(dialog).findByRole('listitem', { name: 'Untitled project' })
-    await act(async () => {
-      fireEvent.click(within(item).getByRole('button', { name: 'Open' }))
-    })
-    await waitFor(() =>
-      expect(schemaStore.getState().schema.tables.map((table) => table.name)).toEqual([
-        'first_one',
-      ]),
-    )
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(projectStore.getState().projectId).toBe([...fakeStorage.projects.keys()][0])
-  })
-
-  it('keeps the open project when the user declines to replace it', async () => {
-    fakeStorage.projects.set('other', {
-      uid: 'u1',
-      json: JSON.stringify({
-        version: 1,
-        name: 'Other',
-        schema: { tables: [] },
-        data: { seed: 1, rowCounts: {}, generators: {} },
-      }),
-      updatedAt: new Date(),
-    })
-    schemaStore.getState().loadSql('CREATE TABLE mine (id INTEGER);')
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
-    renderHeader()
-    const dialog = await openProjectsDialog()
-    const item = await within(dialog).findByRole('listitem', { name: 'Other' })
-    await act(async () => {
-      fireEvent.click(within(item).getByRole('button', { name: 'Open' }))
-    })
-    expect(schemaStore.getState().schema.tables.map((table) => table.name)).toEqual(['mine'])
-  })
-
-  it('deletes a project after confirming', async () => {
-    renderHeader()
-    await choose(/^Save/)
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const dialog = await openProjectsDialog()
-    const item = await within(dialog).findByRole('listitem', { name: 'Untitled project' })
-    await act(async () => {
-      fireEvent.click(within(item).getByRole('button', { name: 'Delete Untitled project' }))
-    })
-    expect(await within(dialog).findByText(/No saved projects yet/)).toBeTruthy()
-    expect(fakeStorage.projects.size).toBe(0)
-    expect(projectStore.getState().projectId).toBeNull()
+    // The workspace route reads the fresh request and asks before replacing unsaved work.
+    expect(url()).toBe('/projects/new (fresh)')
+    await choose('All projects')
+    expect(url()).toBe('/projects')
   })
 
   it('navigates the menu with the keyboard and closes it with Escape', async () => {
@@ -214,23 +169,28 @@ describe('ProjectMenu', () => {
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(document.activeElement?.textContent).toBe('New project')
     fireEvent.keyDown(menu, { key: 'End' })
-    expect(document.activeElement?.textContent).toBe('Open project…')
+    expect(document.activeElement?.textContent).toBe('All projects')
     fireEvent.keyDown(menu, { key: 'Escape' })
     expect(document.activeElement).toBe(trigger)
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
-  it('shares a link that can be copied', async () => {
+  it("saves the project and shares it under the project's own id, which never changes", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    schemaStore.getState().loadSql('CREATE TABLE t (id INTEGER);')
     renderHeader()
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Share' }))
     })
     await settled()
+    const id = projectStore.getState().projectId
+    expect(id).not.toBeNull()
+    expect(status()).toBe('Saved')
+    expect(fakeStorage.shared.get(id ?? '')?.ownerUid).toBe('u1')
     const dialog = screen.getByRole('dialog', { name: 'Share link' })
     const link = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Share link' }).value
-    expect(link).toMatch(/\/share\/Share\d{7}$/)
+    expect(link).toMatch(new RegExp(`/share/${id}$`))
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Copy link' }))
     })
@@ -238,6 +198,17 @@ describe('ProjectMenu', () => {
     expect(within(dialog).getByRole('button', { name: 'Copied' })).toBeTruthy()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+
+    // After more edits, sharing again saves them and updates the same link.
+    act(() => dataStore.getState().setSeed(42))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    })
+    await settled()
+    expect(projectStore.getState().projectId).toBe(id)
+    expect(fakeStorage.projects.size).toBe(1)
+    expect(fakeStorage.shared.size).toBe(1)
+    expect(fakeStorage.shared.get(id ?? '')?.json).toMatch(/"seed":42/)
   })
 
   it('shows why a save failed', async () => {
@@ -247,6 +218,9 @@ describe('ProjectMenu', () => {
     )
     renderHeader()
     await choose(/^Save/)
-    expect(status()).toBe('Could not save: You do not have access to this.')
+    // The message hangs under the save state until it is dismissed.
+    expect(screen.getByText('Could not save: You do not have access to this.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss message' }))
+    expect(screen.queryByText(/Could not save/)).toBeNull()
   })
 })

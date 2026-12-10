@@ -11,7 +11,10 @@ export type AppUser = {
 }
 
 export type AuthState =
-  { status: 'loading' } | { status: 'signed-out' } | { status: 'signed-in'; user: AppUser }
+  | { status: 'loading' }
+  /** `byUser`: the user pressed Sign out in this tab, so pages send them home, not to sign-in. */
+  | { status: 'signed-out'; byUser?: true }
+  | { status: 'signed-in'; user: AppUser }
 
 export type AuthContextValue = {
   state: AuthState
