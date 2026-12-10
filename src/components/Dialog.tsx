@@ -80,7 +80,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             ×
           </button>
         </header>
-        {children}
+        <div className={styles.body}>{children}</div>
       </motion.div>
     </div>,
     document.body,

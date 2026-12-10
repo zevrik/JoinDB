@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { shortcutLabel } from '../../lib/shortcuts'
 import styles from './WorkspaceTabs.module.css'
 import { TABS, type TabId } from './tabs'
+import { useAltKeyTips } from './useAltKeyTips'
 
 type WorkspaceTabsProps = {
   active: TabId
@@ -32,28 +33,15 @@ const ICON_PATHS: Record<TabId, ReactNode> = {
 }
 
 /**
- * The workspace's sections as tabs (the ARIA tabs pattern): arrow keys move between them, and
- * Alt + 1 to 7 jumps from anywhere.
+ * The workspace's sections as tabs (the ARIA tabs pattern): arrow keys move between them,
+ * Alt + 1 to 7 jumps from anywhere, and a tap on Alt shows each tab's number to press.
  */
 export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps) {
   const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
-  const change = useRef(onChange)
-  useEffect(() => {
-    change.current = onChange
+  const keyTips = useAltKeyTips(TABS.length, (index) => {
+    const tab = TABS[index]
+    if (tab) onChange(tab.id)
   })
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey) return
-      // event.code, because Alt changes the character a key types on some layouts.
-      const tab = TABS[Number(event.code.replace('Digit', '')) - 1]
-      if (!tab || !/^Digit[1-9]$/.test(event.code)) return
-      event.preventDefault()
-      change.current(tab.id)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 
   // On a phone the tab row scrolls sideways: keep the open tab in view, even after Alt + 7.
   useEffect(() => {
@@ -108,6 +96,7 @@ export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps)
               aria-controls={panelId}
               tabIndex={selected ? 0 : -1}
               title={`${tab.label} (${shortcutLabel('alt', String(index + 1))})`}
+              aria-keyshortcuts={`Alt+${index + 1}`}
               className={styles.tab}
               onClick={() => onChange(tab.id)}
             >
@@ -118,9 +107,17 @@ export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps)
                   transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
                 />
               )}
-              <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true">
-                {ICON_PATHS[tab.id]}
-              </svg>
+              {/* The number lies over the icon in one fixed slot, so no tab changes width. */}
+              <span className={styles.glyph} data-tips={keyTips}>
+                <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true">
+                  {ICON_PATHS[tab.id]}
+                </svg>
+                {keyTips && (
+                  <kbd className={styles.keyTip} aria-hidden="true">
+                    {index + 1}
+                  </kbd>
+                )}
+              </span>
               <span className={styles.label}>{tab.label}</span>
             </button>
           )

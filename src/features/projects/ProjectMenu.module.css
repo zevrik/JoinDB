@@ -5,14 +5,19 @@
   min-width: 0;
 }
 
+/* The name and its arrow sit together, each with its own hover, like a split button. */
+.nameGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nameButton,
 .trigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  max-width: 16rem;
   height: 2rem;
-  padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
@@ -25,15 +30,69 @@
     border-color var(--duration-fast) ease;
 }
 
+.nameButton {
+  min-width: 0;
+  max-width: 16rem;
+  padding: 0 var(--space-2);
+  cursor: text;
+}
+
+/* The arrow only: it opens the project menu. */
+.trigger {
+  flex: none;
+  justify-content: center;
+  width: 1.5rem;
+  padding: 0;
+}
+
+.nameButton:hover,
 .trigger:hover,
 .trigger[aria-expanded='true'] {
   background: var(--color-surface-raised);
   border-color: var(--color-border);
 }
 
+.nameButton:focus-visible,
 .trigger:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
+}
+
+/*
+ * The same box and padding as the name, so the text stays put when editing starts. One plain
+ * border and no focus ring: the caret and the selection already show where you are.
+ */
+.nameInput {
+  min-width: 6rem;
+  max-width: 16rem;
+  height: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  field-sizing: content;
+  caret-color: var(--color-brand-violet);
+}
+
+.nameInput:focus,
+.nameInput:focus-visible {
+  outline: none;
+}
+
+.nameInput::selection {
+  background: color-mix(in srgb, var(--color-brand-violet) 40%, transparent);
+  color: var(--color-text);
+}
+
+/* One-row header (the workspace header's breakpoint): the name keeps its width up to 16rem. */
+@media (min-width: 1281px) {
+  .nameButton,
+  .nameInput {
+    flex-shrink: 0;
+  }
 }
 
 .name {

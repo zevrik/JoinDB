@@ -1,7 +1,11 @@
 .header {
   display: grid;
   grid-template-areas: 'start center end';
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /*
+   * The sides never squeeze below their content (the project name stays readable); when space
+   * runs out, the sections shrink instead and scroll sideways.
+   */
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
   align-items: center;
   gap: var(--space-2) var(--space-4);
   min-height: 3.5rem;
@@ -68,7 +72,7 @@
 }
 
 /* Narrower screens: the sections move to a full-width second row that scrolls sideways. */
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .header {
     grid-template-areas:
       'start end'

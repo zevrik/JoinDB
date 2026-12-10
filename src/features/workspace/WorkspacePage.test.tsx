@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAuthValue, signedIn } from '../../test/authTestUtils'
@@ -113,6 +113,32 @@ describe('WorkspacePage', () => {
     fireEvent.keyDown(window, { key: '3', code: 'Digit3', altKey: true })
     expect(selected('Queries')).toBe(true)
     expect(await screen.findByText('query theater')).toBeTruthy()
+  })
+
+  it('shows tab numbers on a tap of Alt, and a number opens that tab', async () => {
+    renderPage()
+    const queries = screen.getByRole('tab', { name: 'Queries' })
+    expect(queries.textContent).not.toContain('3')
+
+    fireEvent.keyDown(window, { key: 'Alt', code: 'AltLeft', altKey: true })
+    fireEvent.keyUp(window, { key: 'Alt', code: 'AltLeft' })
+    expect(queries.textContent).toContain('3')
+
+    fireEvent.keyDown(window, { key: '3', code: 'Digit3' })
+    expect(selected('Queries')).toBe(true)
+    await waitFor(() => expect(queries.textContent).not.toContain('3'))
+  })
+
+  it('puts the tab numbers away on Escape, without opening a tab', async () => {
+    renderPage()
+    fireEvent.keyDown(window, { key: 'Alt', code: 'AltLeft', altKey: true })
+    fireEvent.keyUp(window, { key: 'Alt', code: 'AltLeft' })
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
+    fireEvent.keyDown(window, { key: '2', code: 'Digit2' })
+    expect(selected('Schema')).toBe(true)
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Data' }).textContent).not.toContain('2'),
+    )
   })
 
   it('lets Data Forge send the user back to the schema', async () => {

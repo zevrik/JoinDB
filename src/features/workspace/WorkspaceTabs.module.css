@@ -67,7 +67,7 @@
   content: '';
 }
 
-.icon,
+.glyph,
 .label {
   position: relative;
   z-index: 1;
@@ -85,4 +85,46 @@
 
 .tab[aria-selected='true'] .icon {
   stroke: var(--color-brand-violet);
+}
+
+/* The icon's slot: the number covers it in place, so the tab keeps its width. */
+.glyph {
+  display: grid;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.glyph > * {
+  grid-area: 1 / 1;
+}
+
+.glyph[data-tips='true'] .icon {
+  visibility: hidden;
+}
+
+/* A tab's number while Alt is down or was just tapped: press it to open the tab. */
+.keyTip {
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 4px;
+  background: var(--color-accent) var(--gradient-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand-violet) 45%, transparent);
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.glyph[data-tips='true'] .keyTip {
+  animation: key-tip-in var(--duration-fast) ease-out;
+}
+
+@keyframes key-tip-in {
+  from {
+    opacity: 0;
+  }
 }
