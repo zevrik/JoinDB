@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
 import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
+import { SHARING_ENABLED } from '../../lib/featureFlags'
 import { ROUTES } from '../../lib/routes'
 import { useAuth } from '../auth/useAuth'
 import { ProjectMenu, ShareButton } from '../projects'
 import { AccountMenu } from './AccountMenu'
+import { useSignOutToHome } from './useSignOutToHome'
 import styles from './WorkspaceHeader.module.css'
 import type { TabId } from './tabs'
 import { WorkspaceTabs } from './WorkspaceTabs'
@@ -22,13 +24,14 @@ export function WorkspaceHeader({
   panelId,
   onShowShortcuts,
 }: WorkspaceHeaderProps) {
-  const { state, signOut } = useAuth()
+  const { state } = useAuth()
+  const signOut = useSignOutToHome()
   const user = state.status === 'signed-in' ? state.user : null
 
   return (
     <header className={styles.header}>
       <div className={styles.start}>
-        <Link className={styles.brand} to={ROUTES.workspace} aria-label="JoinDB home">
+        <Link className={styles.brand} to={ROUTES.projects} aria-label="JoinDB: your projects">
           <BrandMark className={styles.logo} />
           <BrandWordmark className={styles.wordmark} />
         </Link>
@@ -47,7 +50,7 @@ export function WorkspaceHeader({
       <div className={styles.end}>
         {user && (
           <>
-            <ShareButton uid={user.uid} />
+            {SHARING_ENABLED && <ShareButton uid={user.uid} />}
             <AccountMenu
               user={user}
               onShowShortcuts={onShowShortcuts}

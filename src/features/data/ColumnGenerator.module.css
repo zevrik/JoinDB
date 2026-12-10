@@ -100,7 +100,6 @@
   font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  appearance: none;
   transition: border-color var(--duration-fast) ease;
 }
 
@@ -111,12 +110,6 @@
 .select:focus-visible {
   border-color: var(--color-brand-violet);
   outline-offset: 0;
-}
-
-.select option,
-.select optgroup {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }
 
 /* Foreign keys are fixed: shown in the foreign-key blue, with no chevron. */

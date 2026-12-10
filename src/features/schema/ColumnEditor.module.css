@@ -27,6 +27,18 @@
   font-family: var(--font-mono);
 }
 
+/* The themed dropdown used across the app; the chevron is two gradient triangles. */
+.field select {
+  padding-right: var(--space-6);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px)
+      50% / 5px 5px,
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%) no-repeat
+      calc(100% - 10px) 50% / 5px 5px,
+    var(--color-bg);
+  cursor: pointer;
+}
+
 .flags {
   display: flex;
   flex-wrap: wrap;

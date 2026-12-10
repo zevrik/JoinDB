@@ -27,7 +27,7 @@ vi.mock('firebase/firestore/lite', () => {
     collection: (_db: unknown, ...segments: string[]) => ({ path: segments.join('/') }),
     doc: (parent: { path?: string }, ...segments: string[]): Ref => {
       const path = parent.path ? [parent.path, ...segments] : segments
-      if (path.length % 2 === 1) path.push(`auto${(store.nextId += 1)}`)
+      if (path.length % 2 === 1) path.push(`auto${(store.nextId += 1)}`.padEnd(20, 'x'))
       return { path: path.join('/'), id: path.at(-1) ?? '' }
     },
     query: (collection: { path: string }) => collection,
@@ -99,10 +99,10 @@ describe('projects repository', () => {
     expect(await repository.list('u1')).toEqual([])
   })
 
-  it('shares a frozen copy under a random id with the owner recorded', async () => {
+  it("shares a saved project under the project's own id, and deleting it removes the link", async () => {
     const repository = getProjectsRepository()
-    const id = await repository.share('u1', snapshot)
-    expect(id).toMatch(/^[A-Za-z0-9]{12}$/)
+    const id = await repository.save('u1', null, snapshot)
+    await repository.share('u1', id, snapshot)
     const write = store.writes.at(-1)
     expect(write?.path).toBe(`shared/${id}`)
     expect(Object.keys(write?.data ?? {}).sort()).toEqual([
@@ -113,7 +113,29 @@ describe('projects repository', () => {
     ])
     expect(write?.data.ownerUid).toBe('u1')
     const shared = await repository.loadShared(id)
-    expect(shared.snapshot).toEqual(snapshot)
+    expect(shared).toMatchObject({ id, snapshot, ownerUid: 'u1' })
+
+    // Sharing again replaces what the same link shows.
+    await repository.share('u1', id, { ...snapshot, name: 'Shop v2' })
+    expect((await repository.loadShared(id)).snapshot.name).toBe('Shop v2')
+
+    await repository.remove('u1', id)
+    expect(store.docs.has(`shared/${id}`)).toBe(false)
+    await expect(repository.loadShared(id)).rejects.toMatchObject({ kind: 'not-found' })
+  })
+
+  it('deletes a project that was never shared without touching share links', async () => {
+    const repository = getProjectsRepository()
+    const id = await repository.save('u1', null, snapshot)
+    await repository.remove('u1', id)
+    expect(store.docs.has(`users/u1/projects/${id}`)).toBe(false)
+    expect([...store.docs.keys()].some((path) => path.startsWith('shared/'))).toBe(false)
+  })
+
+  it('still opens links made before shares took the project id', async () => {
+    const repository = getProjectsRepository()
+    store.docs.set('shared/Oj3ZiuGez1T3', { snapshot: JSON.stringify(snapshot), ownerUid: 'u9' })
+    expect(await repository.loadShared('Oj3ZiuGez1T3')).toMatchObject({ snapshot, ownerUid: 'u9' })
   })
 
   it('refuses damaged data and malformed ids', async () => {

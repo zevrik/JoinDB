@@ -93,7 +93,7 @@ Prettier formats and oxlint lints. Do not argue with them. Run `npm run format` 
 
 - Never commit secrets. Firebase web config goes in `.env.local` as `VITE_FIREBASE_*` variables (see `.env.example`). Service-account keys never enter the repo; CI reads them from GitHub Secrets.
 - Do not read or print `.env` files.
-- Firestore rules: users read and write only `users/{uid}/...`. `shared/{id}` is readable by anyone, creatable only by signed-in users, and never editable.
+- Firestore rules: users read and write only `users/{uid}/...`. `shared/{id}` has the id of the project it shows: readable by anyone with the link, never listable, and created, updated or deleted only by that project's owner.
 - Treat pasted SQL and share-link payloads as untrusted input: parse them, never `eval` them.
 
 ## 9. Commands

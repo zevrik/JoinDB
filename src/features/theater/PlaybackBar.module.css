@@ -85,7 +85,6 @@
   font: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  appearance: none;
   transition: border-color var(--duration-fast) ease;
 }
 
@@ -96,9 +95,4 @@
 .speed select:focus-visible {
   border-color: var(--color-brand-violet);
   outline-offset: 0;
-}
-
-.speed option {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }

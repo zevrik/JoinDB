@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Menu, type MenuItem } from '../../components/Menu'
+import { ROUTES } from '../../lib/routes'
 import { shortcutLabel } from '../../lib/shortcuts'
-import { confirmReplace, saveProject, startNewProject, watchUnsavedChanges } from './projectActions'
+import { saveProject, watchUnsavedChanges } from './projectActions'
 import styles from './ProjectMenu.module.css'
-import { ProjectsDialog } from './ProjectsDialog'
 import { ProjectName } from './ProjectName'
 import { projectStore, useProjectStore } from './projectStore'
 import { SaveStatus } from './SaveStatus'
+import { FRESH_PROJECT } from './useProjectRoute'
 
 type ProjectMenuProps = {
   /** The signed-in user: projects are saved under their account. */
@@ -15,14 +17,14 @@ type ProjectMenuProps = {
 
 /**
  * The project switcher in the workspace header: a click on the name renames it in place, the
- * arrow beside it opens a menu to save, start or open a project, and the save status sits after
- * them.
+ * arrow beside it opens a menu to save, start a new project or go to all of them, and the save
+ * status sits after them.
  */
 export function ProjectMenu({ uid }: ProjectMenuProps) {
   const name = useProjectStore((s) => s.name)
   const task = useProjectStore((s) => s.task)
   const dirty = useProjectStore((s) => s.dirty)
-  const [projectsOpen, setProjectsOpen] = useState(false)
+  const navigate = useNavigate()
   const [renaming, setRenaming] = useState(false)
 
   useEffect(() => watchUnsavedChanges(), [])
@@ -59,17 +61,13 @@ export function ProjectMenu({ uid }: ProjectMenuProps) {
       id: 'new',
       label: 'New project',
       disabled: task !== null,
-      onSelect: () => {
-        void confirmReplace().then(async (ok) => {
-          if (ok) await startNewProject()
-        })
-      },
+      // The new-project route asks before unsaved work is replaced.
+      onSelect: () => void navigate(ROUTES.newProject, { state: FRESH_PROJECT }),
     },
     {
-      id: 'open',
-      label: 'Open project…',
-      disabled: task !== null,
-      onSelect: () => setProjectsOpen(true),
+      id: 'all',
+      label: 'All projects',
+      onSelect: () => void navigate(ROUTES.projects),
     },
   ]
 
@@ -94,7 +92,6 @@ export function ProjectMenu({ uid }: ProjectMenuProps) {
         />
       </div>
       <SaveStatus uid={uid} />
-      {projectsOpen && <ProjectsDialog uid={uid} onClose={() => setProjectsOpen(false)} />}
     </div>
   )
 }

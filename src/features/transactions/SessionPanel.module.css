@@ -108,7 +108,6 @@
   font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  appearance: none;
   transition: border-color var(--duration-fast) ease;
 }
 
@@ -124,11 +123,6 @@
 .level select:disabled {
   cursor: default;
   opacity: 0.75;
-}
-
-.level option {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }
 
 .note {

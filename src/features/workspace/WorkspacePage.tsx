@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { FullPageStatus } from '../../components/FullPageStatus'
+import { ROUTES } from '../../lib/routes'
 import { ownsKeys } from '../../lib/shortcuts'
+import { useAuth } from '../auth/useAuth'
+import { useProjectRoute } from '../projects'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import styles from './WorkspacePage.module.css'
@@ -33,6 +36,9 @@ const NormalizeLab = lazy(() =>
 const PANEL_ID = 'workspace-panel'
 
 export function WorkspacePage() {
+  const { state } = useAuth()
+  // The project lives in the URL (/projects/:projectId), so a refresh opens it again.
+  const route = useProjectRoute(state.status === 'signed-in' ? state.user.uid : '')
   // The tab lives in the URL (?tab=queries): links open it, and Back returns to the last one.
   const [params, setParams] = useSearchParams()
   const tab = tabFromParam(params.get('tab'))
@@ -52,6 +58,21 @@ export function WorkspacePage() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
+
+  if (route.kind === 'opening') return <FullPageStatus message="Opening your project…" />
+  if (route.kind === 'error') {
+    return (
+      <main className={styles.missing}>
+        <h1 className={styles.missingTitle}>Cannot open this project</h1>
+        <p className={styles.missingText} role="alert">
+          {route.message}
+        </p>
+        <Link className={styles.missingLink} to={ROUTES.projects}>
+          Back to your projects
+        </Link>
+      </main>
+    )
+  }
 
   return (
     <div className={styles.layout}>

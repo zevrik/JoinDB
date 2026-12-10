@@ -15,3 +15,35 @@
 .main {
   min-height: 0;
 }
+
+/* A project in the URL that cannot be opened: say why, and offer the way back. */
+.missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.missingTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.missingText {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.missingLink {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}

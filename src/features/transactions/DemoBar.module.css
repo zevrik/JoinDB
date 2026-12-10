@@ -89,7 +89,6 @@
   font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  appearance: none;
   transition: border-color var(--duration-fast) ease;
 }
 
@@ -100,11 +99,6 @@
 .level select:focus-visible {
   border-color: var(--color-brand-violet);
   outline-offset: 0;
-}
-
-.level option {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
 }
 
 /* What the level predicts, edged in the brand gradient. */

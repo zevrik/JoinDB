@@ -18,6 +18,7 @@ function renderAt(path: string, state: AuthState) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path={ROUTES.signIn} element={<SignInProbe />} />
+          <Route path={ROUTES.home} element={<p>home page</p>} />
           <Route
             path="*"
             element={
@@ -34,7 +35,7 @@ function renderAt(path: string, state: AuthState) {
 
 describe('RequireAuth', () => {
   it('shows a status message while the session is loading', () => {
-    renderAt('/', { status: 'loading' })
+    renderAt('/projects', { status: 'loading' })
     expect(screen.getByRole('status').textContent).toMatch(/checking your session/i)
     expect(screen.queryByText('private content')).toBeNull()
   })
@@ -50,8 +51,13 @@ describe('RequireAuth', () => {
     expect(screen.getByText('sign-in page, from {"from":"/s/abc?tab=compare"}')).toBeTruthy()
   })
 
+  it('sends someone who just signed out to the home page, not to sign-in', () => {
+    renderAt('/projects', { status: 'signed-out', byUser: true })
+    expect(screen.getByText('home page')).toBeTruthy()
+  })
+
   it('renders the page for signed-in users', () => {
-    renderAt('/', signedIn())
+    renderAt('/projects', signedIn())
     expect(screen.getByText('private content')).toBeTruthy()
   })
 })

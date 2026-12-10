@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROUTES, safeRedirectPath, sharePath } from './routes'
+import { pageKey, projectPath, ROUTES, safeRedirectPath, sharePath } from './routes'
 
 describe('safeRedirectPath', () => {
   it('returns the saved app path', () => {
@@ -14,8 +14,24 @@ describe('safeRedirectPath', () => {
     ['protocol-relative URL', { from: '//evil.example' }],
     ['backslash trick', { from: '/\\evil.example' }],
     ['the sign-in page itself', { from: ROUTES.signIn }],
-  ])('falls back to the workspace for %s', (_label, state) => {
-    expect(safeRedirectPath(state)).toBe(ROUTES.workspace)
+    ['the home page, which only sends signed-in users on', { from: ROUTES.home }],
+  ])('falls back to the projects dashboard for %s', (_label, state) => {
+    expect(safeRedirectPath(state)).toBe(ROUTES.projects)
+  })
+
+  it('returns to the project that was open, so sign-in lands back on it', () => {
+    expect(safeRedirectPath({ from: '/projects/abc?tab=data' })).toBe('/projects/abc?tab=data')
+  })
+})
+
+describe('projectPath', () => {
+  it('puts a saved project id in the path, and a new project at /projects/new', () => {
+    expect(projectPath('Ab12')).toBe('/projects/Ab12')
+    expect(projectPath(null)).toBe(ROUTES.newProject)
+  })
+
+  it('escapes anything that is not a plain id', () => {
+    expect(projectPath('a/b')).toBe('/projects/a%2Fb')
   })
 })
 
@@ -28,5 +44,13 @@ describe('sharePath', () => {
 
   it('escapes anything that is not a plain id', () => {
     expect(sharePath('../x?y')).toBe('/share/..%2Fx%3Fy')
+  })
+})
+
+describe('pageKey', () => {
+  it('gives every workspace URL one key, so saving or switching project keeps the page', () => {
+    expect(pageKey('/projects/new')).toBe(pageKey('/projects/abc'))
+    expect(pageKey('/projects')).not.toBe(pageKey('/projects/abc'))
+    expect(pageKey('/')).toBe('/')
   })
 })

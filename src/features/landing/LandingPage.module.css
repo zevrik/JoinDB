@@ -1,0 +1,215 @@
+.signIn,
+.secondary {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-block: 0;
+}
+
+.signIn:hover,
+.secondary:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 55%, var(--color-border));
+}
+
+.primary {
+  justify-self: center;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius);
+  background: var(--color-accent) var(--gradient-accent);
+  box-shadow: var(--shadow-glow);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: filter var(--duration-fast) ease;
+}
+
+.primary:hover {
+  filter: brightness(1.1);
+}
+
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  width: min(48rem, 100%);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-6);
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  padding: 0.2rem var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-brand-violet) 10%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.accent {
+  background: var(--gradient-brand);
+  background-clip: text;
+  color: transparent;
+}
+
+.lead {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* The demo sits in a card with the brand border, like the cards in the app. */
+.demo {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  width: min(72rem, calc(100% - 2 * var(--space-4)));
+  margin: var(--space-6) auto;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface)),
+    var(--color-surface) 9rem
+  );
+  box-shadow: var(--shadow-raised), var(--shadow-glow);
+  /* Clears the sticky header when a link scrolls here. */
+  scroll-margin-top: 5rem;
+}
+
+.demo::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
+}
+
+.demoText {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 44rem;
+}
+
+.features {
+  scroll-margin-top: 4rem;
+}
+
+.features,
+.closing {
+  display: grid;
+  gap: var(--space-5);
+  width: min(72rem, 100%);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+.features .sectionTitle,
+.closing {
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.feature:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+/* The tab's number, like the Alt key tips in the workspace. */
+.number {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius);
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.featureTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.closing .note {
+  max-width: 34rem;
+  justify-self: center;
+}
+
+@media (max-width: 560px) {
+  .demo {
+    padding: var(--space-4);
+  }
+
+  .lead {
+    font-size: var(--font-size-md);
+  }
+}

@@ -3,7 +3,8 @@ import { Navigate, useLocation } from 'react-router'
 import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
-import { safeRedirectPath } from '../../lib/routes'
+import { SiteLayout } from '../../components/SiteLayout'
+import { ROUTES, safeRedirectPath } from '../../lib/routes'
 import type { AuthProviderId } from './authContext'
 import { describeAuthError } from './authErrors'
 import { ProviderIcon } from './ProviderIcon'
@@ -40,7 +41,7 @@ export function SignInPage() {
   }
 
   return (
-    <main className={styles.page}>
+    <SiteLayout brandTo={ROUTES.home} brandLabel="JoinDB home" signedIn={false} centered>
       <section className={styles.card} aria-labelledby="sign-in-title">
         <BrandMark className={styles.mark} />
         <h1 id="sign-in-title" className={styles.title}>
@@ -87,6 +88,6 @@ export function SignInPage() {
           </p>
         )}
       </section>
-    </main>
+    </SiteLayout>
   )
 }

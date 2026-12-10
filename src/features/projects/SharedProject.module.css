@@ -73,6 +73,12 @@
   font-size: var(--font-size-sm);
 }
 
+.error {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
 .body {
   display: grid;
   align-content: start;
