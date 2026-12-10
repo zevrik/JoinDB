@@ -41,13 +41,9 @@
   border-color: color-mix(in srgb, var(--color-brand-violet) 35%, var(--color-border));
 }
 
-/* The selected table looks like a selected card on the schema canvas. */
+/* The selected table: a soft tint and the brand-gradient top edge, with no extra outline. */
 .item[data-selected] {
-  border-color: var(--color-brand-violet);
   background: color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-bg));
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--color-brand-violet) 18%, transparent),
-    var(--shadow-glow);
 }
 
 /* The same curved brand border as the schema cards, fading down the sides. */

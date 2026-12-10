@@ -4,8 +4,8 @@ import { shortcutLabel } from '../../lib/shortcuts'
 import { confirmReplace, saveProject, startNewProject, watchUnsavedChanges } from './projectActions'
 import styles from './ProjectMenu.module.css'
 import { ProjectsDialog } from './ProjectsDialog'
+import { ProjectName } from './ProjectName'
 import { projectStore, useProjectStore } from './projectStore'
-import { RenameDialog } from './RenameDialog'
 import { SaveStatus } from './SaveStatus'
 
 type ProjectMenuProps = {
@@ -13,17 +13,17 @@ type ProjectMenuProps = {
   uid: string
 }
 
-type OpenDialog = 'rename' | 'projects' | null
-
 /**
- * The project switcher in the workspace header: the project's name opens a menu to save, rename,
- * start or open a project, and the save status sits beside it.
+ * The project switcher in the workspace header: a click on the name renames it in place, the
+ * arrow beside it opens a menu to save, start or open a project, and the save status sits after
+ * them.
  */
 export function ProjectMenu({ uid }: ProjectMenuProps) {
   const name = useProjectStore((s) => s.name)
   const task = useProjectStore((s) => s.task)
   const dirty = useProjectStore((s) => s.dirty)
-  const [dialog, setDialog] = useState<OpenDialog>(null)
+  const [projectsOpen, setProjectsOpen] = useState(false)
+  const [renaming, setRenaming] = useState(false)
 
   useEffect(() => watchUnsavedChanges(), [])
 
@@ -54,7 +54,6 @@ export function ProjectMenu({ uid }: ProjectMenuProps) {
       disabled: task !== null,
       onSelect: () => void saveProject(uid),
     },
-    { id: 'rename', label: 'Rename…', onSelect: () => setDialog('rename') },
     { id: 'split', separator: true },
     {
       id: 'new',
@@ -70,34 +69,32 @@ export function ProjectMenu({ uid }: ProjectMenuProps) {
       id: 'open',
       label: 'Open project…',
       disabled: task !== null,
-      onSelect: () => setDialog('projects'),
+      onSelect: () => setProjectsOpen(true),
     },
   ]
 
   return (
     <div className={styles.project}>
-      <Menu
-        label={`Project: ${name}`}
-        triggerClassName={styles.trigger}
-        trigger={
-          <>
-            <span className={styles.name}>{name}</span>
+      <div className={styles.nameGroup}>
+        <ProjectName
+          name={name}
+          editing={renaming}
+          onEditingChange={setRenaming}
+          onRename={(next) => projectStore.getState().setName(next)}
+        />
+        <Menu
+          label={`Project: ${name}`}
+          triggerClassName={styles.trigger}
+          trigger={
             <svg className={styles.chevron} viewBox="0 0 16 16" aria-hidden="true">
               <path d="M4 6l4 4 4-4" />
             </svg>
-          </>
-        }
-        items={items}
-      />
-      <SaveStatus uid={uid} />
-      {dialog === 'rename' && (
-        <RenameDialog
-          name={name}
-          onRename={(next) => projectStore.getState().setName(next)}
-          onClose={() => setDialog(null)}
+          }
+          items={items}
         />
-      )}
-      {dialog === 'projects' && <ProjectsDialog uid={uid} onClose={() => setDialog(null)} />}
+      </div>
+      <SaveStatus uid={uid} />
+      {projectsOpen && <ProjectsDialog uid={uid} onClose={() => setProjectsOpen(false)} />}
     </div>
   )
 }

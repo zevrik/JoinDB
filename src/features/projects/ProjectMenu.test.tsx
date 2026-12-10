@@ -76,12 +76,16 @@ describe('ProjectMenu', () => {
   it('renames and saves the project, then saves changes to the same one', async () => {
     schemaStore.getState().loadSql(EXAMPLE_SCHEMA_SQL)
     renderHeader()
-    await choose('Rename…')
-    const rename = screen.getByRole('dialog', { name: 'Rename project' })
-    fireEvent.change(within(rename).getByRole('textbox', { name: 'Name' }), {
-      target: { value: '  Shop  ' },
-    })
-    fireEvent.click(within(rename).getByRole('button', { name: 'Rename' }))
+    // A click on the name edits it in place; Enter keeps it.
+    fireEvent.click(screen.getByRole('button', { name: 'Rename project: Untitled project' }))
+    const field = screen.getByRole('textbox', { name: 'Project name' })
+    expect(document.activeElement).toBe(field)
+    fireEvent.change(field, { target: { value: '  Shop  ' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(screen.queryByRole('textbox', { name: 'Project name' })).toBeNull()
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Rename project: Shop' }),
+    )
     expect(screen.getByRole('button', { name: 'Project: Shop' })).toBeTruthy()
 
     await choose(/^Save/)
@@ -104,6 +108,28 @@ describe('ProjectMenu', () => {
     expect(savedSnapshot(id).data.seed).toBe(99)
     expect(status()).toBe('Saved')
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
+  it('keeps the old name on Escape, and the new one on clicking away', () => {
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'Rename project: Untitled project' }))
+    const field = screen.getByRole('textbox', { name: 'Project name' })
+    fireEvent.change(field, { target: { value: 'Shop' } })
+    fireEvent.keyDown(field, { key: 'Escape' })
+    expect(projectStore.getState().name).toBe('Untitled project')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename project: Untitled project' }))
+    const again = screen.getByRole('textbox', { name: 'Project name' })
+    expect((again as HTMLInputElement).value).toBe('Untitled project')
+    fireEvent.change(again, { target: { value: 'Library' } })
+    fireEvent.blur(again)
+    expect(projectStore.getState().name).toBe('Library')
+  })
+
+  it('keeps Rename out of the menu: the name itself is the way to rename', () => {
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: /^Project: / }))
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: /Rename/ })).toBeNull()
   })
 
   it('saves from the Save button next to the status', async () => {
@@ -186,7 +212,7 @@ describe('ProjectMenu', () => {
     const menu = screen.getByRole('menu')
     expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: /^Save/ }))
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
-    expect(document.activeElement?.textContent).toBe('Rename…')
+    expect(document.activeElement?.textContent).toBe('New project')
     fireEvent.keyDown(menu, { key: 'End' })
     expect(document.activeElement?.textContent).toBe('Open project…')
     fireEvent.keyDown(menu, { key: 'Escape' })
