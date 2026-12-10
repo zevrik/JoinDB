@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Interactive DBMS simulator: build schemas, generate data, and watch queries execute step by step.",
+  "homepage": "https://joindb.nisargvekariya.me/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zevrik/JoinDB.git"
