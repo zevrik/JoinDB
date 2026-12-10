@@ -153,6 +153,8 @@ shared/{shortId}           -> snapshot, ownerUid, createdAt
 - Timeline at the bottom shows who waited for whom.
 - Needs its own simulation engine, separate from the query engine.
 
+**Done when:** in two sessions, the dirty read, non-repeatable read and deadlock demos each play out as the chosen isolation level predicts, every held lock shows as a padlock on its row, and the timeline shows who waited for whom.
+
 ### Phase 9: Normalization Helper and Polish (about 2 weeks)
 
 - Detect functional dependencies in a table, then split it into normal forms with before/after tables animating apart.

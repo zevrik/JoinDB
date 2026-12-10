@@ -289,7 +289,7 @@ function positionOf(expr: Expr): number | null {
 }
 
 /** Rebuilds an expression with every column reference replaced, checking functions on the way. */
-function mapColumns(
+export function mapColumns(
   expr: Expr,
   resolve: (ref: NameRef) => BoundColumn,
   insideAggregate = false,

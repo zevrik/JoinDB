@@ -1,0 +1,187 @@
+.tables {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  background: color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface));
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.locks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.25rem;
+}
+
+.header .locks {
+  margin-left: auto;
+}
+
+.scroll {
+  max-height: 22rem;
+  overflow: auto;
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--color-brand-indigo) 6%, var(--color-surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-brand-violet) 35%, transparent);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.table td {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.null {
+  padding: 0 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-syntax-comment);
+  font-size: 0.7rem;
+  font-style: italic;
+}
+
+.lockColumn {
+  width: 1%;
+}
+
+.table .lockCell {
+  text-align: right;
+}
+
+.row {
+  --session: var(--color-session-a);
+
+  transition: background-color var(--duration-fast) ease;
+}
+
+.row:hover {
+  background: var(--color-editor-active-line);
+}
+
+.row[data-pending='B'] {
+  --session: var(--color-session-b);
+}
+
+/* Unfinished changes are tinted in the colour of the session making them. */
+.row[data-pending],
+.row[data-pending]:hover {
+  background: color-mix(in srgb, var(--session) 10%, transparent);
+}
+
+.row[data-pending] td:first-child {
+  box-shadow: inset 2px 0 0 var(--session);
+}
+
+.row[data-deleted] td:not(.lockCell) {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* The row someone is waiting for. */
+.row[data-waited] td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.header .locks[data-waited] {
+  padding: 0.1rem var(--space-1);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--color-warning);
+}
+
+.change {
+  --session: var(--color-session-a);
+
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--session) 14%, transparent);
+  color: var(--session);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+}
+
+.change[data-session='B'] {
+  --session: var(--color-session-b);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

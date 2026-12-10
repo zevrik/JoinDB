@@ -1,0 +1,84 @@
+.bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* A thin brand line under the bar, fading out at both ends. */
+.bar::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: var(--gradient-brand);
+  content: '';
+  opacity: 0.45;
+  mask: linear-gradient(to right, transparent, currentcolor 20%, currentcolor 80%, transparent);
+  pointer-events: none;
+}
+
+.modes {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-editor-bg);
+}
+
+.mode {
+  min-height: 1.9rem;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.mode:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, transparent);
+  color: var(--color-text);
+}
+
+/* The chosen mode: the brand gradient, like the selected options elsewhere. */
+.mode[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  box-shadow: var(--shadow-glow);
+  color: var(--color-on-accent);
+}
+
+.mode:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.legend {
+  margin: 0 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.legend strong {
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-editor-bg);
+  color: var(--color-syntax-keyword);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}

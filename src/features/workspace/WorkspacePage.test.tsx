@@ -18,6 +18,7 @@ vi.mock('../data', () => ({
 vi.mock('../theater', () => ({ QueryTheater: () => <p>query theater</p> }))
 vi.mock('../compare', () => ({ CompareLab: () => <p>compare lab</p> }))
 vi.mock('../optimizer', () => ({ OptimizerLab: () => <p>optimizer lab</p> }))
+vi.mock('../transactions', () => ({ TransactionsLab: () => <p>transactions lab</p> }))
 vi.mock('../projects', () => ({
   ProjectMenu: () => <p>project menu</p>,
   ShareButton: () => <button type="button">Share</button>,
@@ -68,6 +69,7 @@ describe('WorkspacePage', () => {
     ['Queries', 'query theater', '/?tab=queries'],
     ['Compare', 'compare lab', '/?tab=compare'],
     ['Optimize', 'optimizer lab', '/?tab=optimize'],
+    ['Transactions', 'transactions lab', '/?tab=transactions'],
   ])('opens %s and puts it in the URL', async (tab, content, path) => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: tab }))
@@ -102,7 +104,7 @@ describe('WorkspacePage', () => {
     expect(selected('Data')).toBe(true)
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Data' }))
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'End' })
-    expect(selected('Optimize')).toBe(true)
+    expect(selected('Transactions')).toBe(true)
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'ArrowRight' })
     expect(selected('Schema')).toBe(true)
 

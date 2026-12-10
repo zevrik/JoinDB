@@ -20,6 +20,10 @@ const OptimizerLab = lazy(() =>
   import('../optimizer').then((module) => ({ default: module.OptimizerLab })),
 )
 
+const TransactionsLab = lazy(() =>
+  import('../transactions').then((module) => ({ default: module.TransactionsLab })),
+)
+
 const PANEL_ID = 'workspace-panel'
 
 export function WorkspacePage() {
@@ -58,6 +62,11 @@ export function WorkspacePage() {
         {tab === 'optimize' && (
           <Suspense fallback={<FullPageStatus message="Loading Optimizer…" />}>
             <OptimizerLab onOpenSchema={openSchema} />
+          </Suspense>
+        )}
+        {tab === 'transactions' && (
+          <Suspense fallback={<FullPageStatus message="Loading Transactions…" />}>
+            <TransactionsLab onOpenSchema={openSchema} />
           </Suspense>
         )}
       </main>
