@@ -1,0 +1,144 @@
+.log {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One statement: a small editor-coloured card whose left edge says how it went. */
+.item {
+  --status: var(--color-border);
+
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--status);
+  border-radius: var(--radius);
+  background: var(--color-editor-bg);
+}
+
+.item[data-status='done'] {
+  --status: var(--color-matched);
+}
+
+.item[data-status='waiting'] {
+  --status: var(--color-warning);
+
+  background: color-mix(in srgb, var(--color-warning) 6%, var(--color-editor-bg));
+}
+
+.item[data-status='error'] {
+  --status: var(--color-discarded);
+
+  background: color-mix(in srgb, var(--color-discarded) 6%, var(--color-editor-bg));
+}
+
+.item[data-status='queued'],
+.item[data-status='skipped'] {
+  opacity: 0.65;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sql {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+.step {
+  flex: none;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.item[data-status='error'] .message {
+  color: var(--color-danger);
+}
+
+.item[data-status='waiting'] .message {
+  color: var(--color-warning);
+}
+
+.result {
+  max-height: 12rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.result table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.result th,
+.result td {
+  padding: 0.1rem var(--space-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.result th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--color-brand-indigo) 6%, var(--color-surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-brand-violet) 35%, transparent);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.result td {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.result tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.null {
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-syntax-comment);
+  font-size: 0.65rem;
+  font-style: italic;
+}
+
+/* Nothing run yet: the dashed brand frame of an empty stage. */
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-brand-violet) 5%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.end {
+  height: 0;
+}

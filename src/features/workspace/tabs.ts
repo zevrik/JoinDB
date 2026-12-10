@@ -4,6 +4,7 @@ export const TABS = [
   { id: 'queries', label: 'Queries' },
   { id: 'compare', label: 'Compare' },
   { id: 'optimize', label: 'Optimize' },
+  { id: 'transactions', label: 'Transactions' },
 ] as const
 
 export type TabId = (typeof TABS)[number]['id']

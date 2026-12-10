@@ -53,6 +53,9 @@
   --color-series-3: #00a888;
   --color-series-4: #d28e05;
   --color-series-5: #e24d8b;
+  /* Transaction sessions: the first two series hues, so A and B stay apart for colour-blind eyes too. */
+  --color-session-a: var(--color-series-1);
+  --color-session-b: var(--color-series-2);
 
   /* Spacing scale (4px base) */
   --space-1: 0.25rem;

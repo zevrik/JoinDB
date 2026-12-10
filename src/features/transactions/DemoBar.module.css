@@ -1,0 +1,225 @@
+.bar {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 10%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.bar::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+/* The title in the brand gradient where text clipping is supported; plain text otherwise. */
+@supports (background-clip: text) {
+  .title {
+    background: linear-gradient(90deg, var(--color-text) 0%, var(--color-syntax-keyword) 100%);
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.level {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.levelLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The themed dropdown from the Data tab; the chevron is two gradient triangles. */
+.level select {
+  min-height: 2rem;
+  padding: 0 var(--space-6) 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px)
+      50% / 5px 5px,
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%) no-repeat
+      calc(100% - 10px) 50% / 5px 5px,
+    var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.level select:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+.level select:focus-visible {
+  border-color: var(--color-brand-violet);
+  outline-offset: 0;
+}
+
+.level option {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+/* What the level predicts, edged in the brand gradient. */
+.prediction {
+  position: relative;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-brand-violet) 9%, var(--color-editor-bg));
+  font-size: var(--font-size-sm);
+}
+
+.prediction::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--gradient-brand);
+  content: '';
+}
+
+.prediction strong {
+  color: var(--color-syntax-keyword);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  list-style: none;
+}
+
+.step {
+  --session: var(--color-session-a);
+
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+.step[data-session='B'] {
+  --session: var(--color-session-b);
+}
+
+.step[data-state='later'] {
+  opacity: 0.5;
+}
+
+.step[data-state='played'] .sql {
+  color: var(--color-text-muted);
+}
+
+/* The step that plays next. */
+.step[data-state='next'] {
+  border-color: color-mix(in srgb, var(--session) 55%, transparent);
+  background: color-mix(in srgb, var(--session) 10%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--session) 14%, transparent);
+}
+
+.who {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--session) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--session) 22%, var(--color-surface-raised));
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.body {
+  display: grid;
+  min-width: 0;
+}
+
+.sql {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.progress {
+  margin-left: auto;
+  padding: 0.05rem var(--space-2);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}

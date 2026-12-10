@@ -1,0 +1,194 @@
+.panel {
+  --session: var(--color-session-a);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4);
+  /* A faint glow in the session's own colour, so A and B read apart at a glance. */
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--session) 8%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+}
+
+.panel[data-session='B'] {
+  --session: var(--color-session-b);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--session) 65%, transparent);
+  border-radius: var(--radius);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--session) 34%, var(--color-surface-raised)),
+    color-mix(in srgb, var(--session) 12%, var(--color-surface-raised))
+  );
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--session) 25%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.title {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+/* What the session is doing, as a small pill: muted when idle, amber while it waits. */
+.status {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.05rem var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-editor-bg);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status[data-waiting] {
+  border-color: color-mix(in srgb, var(--color-warning) 55%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-editor-bg));
+  color: var(--color-warning);
+}
+
+.level {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.levelLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The themed dropdown from the Data tab; the chevron is two gradient triangles. */
+.level select {
+  min-height: 2rem;
+  padding: 0 var(--space-6) 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px)
+      50% / 5px 5px,
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%) no-repeat
+      calc(100% - 10px) 50% / 5px 5px,
+    var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.level select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+.level select:focus-visible {
+  border-color: var(--color-brand-violet);
+  outline-offset: 0;
+}
+
+.level select:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.level option {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-left: 3px solid var(--color-brand-violet);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-brand-violet) 8%, transparent);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.editorArea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.editor {
+  display: grid;
+  height: 8rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--session);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.editor:focus-within {
+  border-color: var(--session);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hint {
+  color: var(--color-warning);
+  font-size: 0.75rem;
+}
+
+.shortcut {
+  padding: 0.1rem var(--space-2);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  overflow-y: auto;
+}

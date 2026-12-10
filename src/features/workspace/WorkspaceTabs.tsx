@@ -22,11 +22,17 @@ const ICON_PATHS: Record<TabId, ReactNode> = {
   queries: <path d="M3 4.5l3.5 3.5L3 11.5M8.5 11.5h4.5" />,
   compare: <path d="M3.5 13V8.5M8 13V3.5M12.5 13V6.5" />,
   optimize: <path d="M9 2L4 9h3.5L7 14l5-7H8.5z" />,
+  transactions: (
+    <>
+      <rect x="3.5" y="7.5" width="9" height="6" rx="1.5" />
+      <path d="M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2" />
+    </>
+  ),
 }
 
 /**
  * The workspace's sections as tabs (the ARIA tabs pattern): arrow keys move between them, and
- * Alt + 1 to 5 jumps from anywhere.
+ * Alt + 1 to 6 jumps from anywhere.
  */
 export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps) {
   const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
