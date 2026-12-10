@@ -36,7 +36,7 @@ export function ColumnGenerator(props: ColumnGeneratorProps) {
         {badges.length > 0 && (
           <span className={styles.badges}>
             {badges.map((badge) => (
-              <span key={badge} className={styles.badge}>
+              <span key={badge} className={styles.badge} data-kind={badge}>
                 {badge}
               </span>
             ))}

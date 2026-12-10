@@ -16,14 +16,20 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-editor-bg);
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-sm);
   color-scheme: dark;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.input:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 40%, var(--color-border));
 }
 
 .input:focus-visible {
+  border-color: var(--color-brand-violet);
   outline-offset: 0;
 }
 
@@ -42,7 +48,7 @@
   padding: 2px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-editor-bg);
 }
 
 .segment {
@@ -67,9 +73,13 @@
     color var(--duration-fast) ease;
 }
 
-.segment input:checked + span {
-  background: var(--color-surface-raised);
+.segment:hover input:not(:checked) + span {
   color: var(--color-text);
+}
+
+.segment input:checked + span {
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
 }
 
 .segment input:focus-visible + span {

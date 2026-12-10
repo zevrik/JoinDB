@@ -4,8 +4,12 @@
   gap: var(--space-3) var(--space-5);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-surface)),
+    var(--color-surface) 4rem
+  );
+  box-shadow: var(--shadow-raised);
 }
 
 .metric {

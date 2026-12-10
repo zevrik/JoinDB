@@ -17,13 +17,22 @@
 
 .chip {
   padding: var(--space-1) var(--space-3);
-  border: 1px dashed var(--color-accent);
+  border: 1px dashed var(--color-brand-violet);
   border-radius: 999px;
+  background: color-mix(in srgb, var(--color-brand-violet) 12%, transparent);
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: grab;
   user-select: none;
+  transition:
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.chip:hover {
+  background: color-mix(in srgb, var(--color-brand-violet) 20%, transparent);
+  box-shadow: var(--shadow-glow);
 }
 
 .chip:active {
@@ -51,8 +60,10 @@
   display: grid;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
   list-style: none;
 }
 
@@ -71,8 +82,13 @@
   border-bottom: 0;
 }
 
+.column:hover {
+  background: var(--color-editor-active-line);
+}
+
 .column[data-drop-target] {
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--color-brand-violet) 20%, transparent);
+  box-shadow: inset 3px 0 0 var(--color-brand-violet);
 }
 
 .columnName {
@@ -84,7 +100,9 @@
 }
 
 .type {
-  color: var(--color-text-muted);
+  /* The same cyan as types in the SQL editor. */
+  color: var(--color-syntax-type);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
 }
 
@@ -103,9 +121,18 @@
   cursor: pointer;
 }
 
+.add,
+.remove {
+  transition:
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
 .add:hover,
 .remove:hover {
-  border-color: var(--color-text-muted);
+  border-color: var(--color-brand-violet);
+  background: color-mix(in srgb, var(--color-brand-violet) 15%, transparent);
   color: var(--color-text);
 }
 
@@ -123,8 +150,13 @@
 }
 
 .placed[data-used] {
-  border-color: var(--color-accent);
-  color: var(--color-text);
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+}
+
+.placed[data-used] .remove {
+  color: var(--color-on-accent);
 }
 
 .placed .remove {

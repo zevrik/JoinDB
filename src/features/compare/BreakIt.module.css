@@ -1,10 +1,33 @@
 .panel {
   display: grid;
   gap: var(--space-4);
+  position: relative;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-surface)),
+    var(--color-surface) 5rem
+  );
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.panel::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .header {
@@ -39,7 +62,6 @@
 
 .slider input {
   width: 100%;
-  accent-color: var(--color-accent);
 }
 
 .sliderLabel {
@@ -77,7 +99,7 @@
 }
 
 .metric input {
-  accent-color: var(--color-accent);
+  accent-color: var(--color-brand-violet);
 }
 
 .legend {
@@ -137,10 +159,24 @@
   text-align: left;
 }
 
+.readout td {
+  border-bottom-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
 .readout thead th {
+  background: color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-brand-violet) 35%, transparent);
   color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.readout tbody tr {
+  transition: background-color var(--duration-fast) ease;
+}
+
+.readout tbody tr:hover {
+  background: var(--color-editor-active-line);
 }
 
 .readout tbody th {

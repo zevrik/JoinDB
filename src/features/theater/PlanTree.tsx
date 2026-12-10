@@ -58,7 +58,8 @@ export function PlanTree({
     ...edge,
     type: 'flow',
     data: { pulse: edge.id === flowing ? pulse : null, rows: stats[edge.source]?.rowsOut ?? null },
-    markerEnd: { type: MarkerType.ArrowClosed },
+    // The tree's edge colour (a CSS variable set on the container), so arrowheads match the lines.
+    markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--xy-edge-stroke)' },
   }))
 
   return (

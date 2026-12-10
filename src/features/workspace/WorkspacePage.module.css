@@ -1,7 +1,14 @@
+/*
+ * The workspace fills the window exactly and never scrolls as a page; each tab scrolls its own
+ * panels. position: relative makes this the containing block for absolutely positioned
+ * descendants, so overflow: hidden clips them too and none can stretch the page.
+ */
 .layout {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 

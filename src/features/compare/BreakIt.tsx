@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import type { CostMetric } from '../../engine/query/costProjection'
 import type { ScaleResult } from '../../workers/compareProtocol'
 import styles from './BreakIt.module.css'
@@ -71,6 +71,7 @@ export function BreakIt({
             max={SLIDER_STEPS}
             step={1}
             value={Math.round(rowsToSlider(rows) * SLIDER_STEPS)}
+            style={{ '--fill': `${rowsToSlider(rows) * 100}%` } as CSSProperties}
             onChange={(event) =>
               onRowsChange(sliderToRows(Number(event.target.value) / SLIDER_STEPS))
             }

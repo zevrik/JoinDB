@@ -1,16 +1,36 @@
+/* A small version of the schema canvas: brand glow and a faint violet dot grid. */
 .tree {
   position: relative;
   height: 18rem;
   min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  --xy-background-color: var(--color-bg);
+  background:
+    radial-gradient(
+      ellipse at 20% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 10%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--color-brand-violet) 22%, transparent) 1px,
+        transparent 1.5px
+      )
+      0 0 / 20px 20px,
+    var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+  --xy-background-color: transparent;
   --xy-node-background-color: transparent;
   --xy-node-border: none;
   --xy-node-boxshadow-selected: none;
-  --xy-edge-stroke: var(--color-border);
+  --xy-edge-stroke: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
   --xy-attribution-background-color: transparent;
+}
+
+.tree :global(.react-flow__attribution a) {
+  color: var(--color-text-muted);
+  opacity: 0.6;
 }
 
 /* Cards draw their own frame. Moving between layouts glides instead of jumping. */
@@ -27,10 +47,18 @@
   height: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface)),
+    var(--color-surface)
+  );
+  box-shadow: var(--shadow-raised);
   transition:
     border-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
 }
 
 .card[data-indexed] {
@@ -42,8 +70,22 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-scanned) 40%, transparent);
 }
 
+/* The operator being inspected: the brand selection look from the schema canvas. */
 .card[data-selected] {
-  background: var(--color-surface-raised);
+  border-color: var(--color-brand-violet);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-brand-violet) 30%, transparent),
+    var(--shadow-glow);
+}
+
+/* While a step runs, the scanned colour wins: it is the execution language. */
+.card[data-active][data-selected] {
+  border-color: var(--color-scanned);
+}
+
+.select:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--radius);
 }
 
 .select {
@@ -79,7 +121,7 @@
   flex: 0 0 auto;
   padding: 0 var(--space-1);
   border-radius: 4px;
-  background: var(--color-accent);
+  background: var(--color-accent) var(--gradient-accent);
   color: var(--color-on-accent);
   font-size: 0.65rem;
   font-weight: 700;

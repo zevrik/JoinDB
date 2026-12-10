@@ -24,7 +24,7 @@
   padding: 2px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-editor-bg);
 }
 
 .segment {
@@ -49,9 +49,13 @@
     color var(--duration-fast) ease;
 }
 
-.segment input:checked + span {
-  background: var(--color-surface-raised);
+.segment:hover input:not(:checked) + span {
   color: var(--color-text);
+}
+
+.segment input:checked + span {
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
 }
 
 .segment input:focus-visible + span {

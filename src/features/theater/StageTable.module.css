@@ -1,11 +1,32 @@
 .card {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .header {
@@ -15,6 +36,8 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  background: color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface));
 }
 
 .title {
@@ -64,9 +87,14 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--color-surface-raised);
+  background: color-mix(in srgb, var(--color-brand-indigo) 6%, var(--color-surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-brand-violet) 35%, transparent);
   color: var(--color-text-muted);
   font-weight: 600;
+}
+
+.table td {
+  border-bottom-color: color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
 .table tbody tr:last-child td {
@@ -81,7 +109,11 @@
 }
 
 .null {
-  color: var(--color-text-muted);
+  padding: 0 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-syntax-comment);
+  font-size: 0.7rem;
   font-style: italic;
 }
 
