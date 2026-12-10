@@ -4,11 +4,12 @@ import styles from './AccountMenu.module.css'
 
 type AccountMenuProps = {
   user: AppUser
+  onShowShortcuts: () => void
   onSignOut: () => void
 }
 
-/** The signed-in user's avatar; it opens their name, email and Sign out. */
-export function AccountMenu({ user, onSignOut }: AccountMenuProps) {
+/** The signed-in user's avatar; it opens their name, email, the shortcuts and Sign out. */
+export function AccountMenu({ user, onShowShortcuts, onSignOut }: AccountMenuProps) {
   const name = user.displayName ?? user.email ?? 'Signed in'
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   return (
@@ -38,7 +39,11 @@ export function AccountMenu({ user, onSignOut }: AccountMenuProps) {
           {user.email && user.email !== name && <span className={styles.email}>{user.email}</span>}
         </div>
       }
-      items={[{ id: 'sign-out', label: 'Sign out', onSelect: onSignOut }]}
+      items={[
+        { id: 'shortcuts', label: 'Keyboard shortcuts', shortcut: '?', onSelect: onShowShortcuts },
+        { id: 'separator', separator: true },
+        { id: 'sign-out', label: 'Sign out', onSelect: onSignOut },
+      ]}
     />
   )
 }

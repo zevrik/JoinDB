@@ -12,10 +12,16 @@ type WorkspaceHeaderProps = {
   tab: TabId
   onTabChange: (tab: TabId) => void
   panelId: string
+  onShowShortcuts: () => void
 }
 
 /** Brand and project on the left, the sections in the middle, sharing and the account on the right. */
-export function WorkspaceHeader({ tab, onTabChange, panelId }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({
+  tab,
+  onTabChange,
+  panelId,
+  onShowShortcuts,
+}: WorkspaceHeaderProps) {
   const { state, signOut } = useAuth()
   const user = state.status === 'signed-in' ? state.user : null
 
@@ -42,7 +48,11 @@ export function WorkspaceHeader({ tab, onTabChange, panelId }: WorkspaceHeaderPr
         {user && (
           <>
             <ShareButton uid={user.uid} />
-            <AccountMenu user={user} onSignOut={() => void signOut()} />
+            <AccountMenu
+              user={user}
+              onShowShortcuts={onShowShortcuts}
+              onSignOut={() => void signOut()}
+            />
           </>
         )}
       </div>

@@ -122,6 +122,29 @@ describe('WorkspacePage', () => {
     expect(url()).toBe('/')
   })
 
+  it('lists the keyboard shortcuts on ?, but not while typing', () => {
+    renderPage()
+    const field = document.createElement('input')
+    document.body.append(field)
+    fireEvent.keyDown(field, { key: '?' })
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull()
+    field.remove()
+
+    fireEvent.keyDown(document.body, { key: '?' })
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    expect(within(dialog).getByRole('region', { name: 'Queries playback' })).toBeTruthy()
+    expect(within(dialog).getByText('Alt+1–7')).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull()
+  })
+
+  it('opens the keyboard shortcuts from the account menu', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Keyboard shortcuts/ }))
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
+  })
+
   it('signs out from the account menu', () => {
     const { signOut } = renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }))
