@@ -1,0 +1,121 @@
+.controls {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.targets {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-editor-bg);
+}
+
+.target {
+  min-height: 1.9rem;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.target:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, transparent);
+  color: var(--color-text);
+}
+
+/* The chosen target: the brand gradient, like the selected options elsewhere. */
+.target[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  box-shadow: var(--shadow-glow);
+  color: var(--color-on-accent);
+}
+
+.target:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.progress {
+  margin-left: auto;
+  padding: 0.05rem var(--space-2);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.explanation,
+.hint,
+.verdict,
+.lost {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+/* What this split did, edged in the brand gradient. */
+.explanation {
+  position: relative;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-brand-violet) 9%, var(--color-editor-bg));
+}
+
+.explanation::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--gradient-brand);
+  content: '';
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.verdict {
+  color: var(--color-matched);
+}
+
+.verdict[data-ok='false'] {
+  color: var(--color-danger);
+}
+
+.lost {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  color: var(--color-warning);
+}
+
+.lost code {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
