@@ -1,3 +1,4 @@
+/* The page dims toward the app background and blurs, so the dialog stands out. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -5,10 +6,12 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgb(0 0 0 / 0.55);
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  backdrop-filter: blur(4px);
 }
 
 .panel {
+  position: relative;
   display: grid;
   gap: var(--space-4);
   width: min(34rem, 100%);
@@ -17,8 +20,29 @@
   overflow-y: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-raised);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface)),
+    var(--color-surface) 6rem
+  );
+  box-shadow: var(--shadow-raised), var(--shadow-glow);
+}
+
+/* The same curved brand border as the cards in the app, fading down the sides. */
+.panel::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .panel:focus {
@@ -47,10 +71,13 @@
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .close:hover {
-  background: var(--color-surface-raised);
+  background: color-mix(in srgb, var(--color-brand-violet) 15%, transparent);
   color: var(--color-text);
 }
 

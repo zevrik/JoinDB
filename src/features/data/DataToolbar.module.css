@@ -5,7 +5,7 @@
   gap: var(--space-3) var(--space-6);
   padding: var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-brand-indigo) 9%, var(--color-surface));
 }
 
 .seed {
@@ -32,22 +32,86 @@
 }
 
 .running {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-text-muted);
+}
+
+/* A pulsing brand dot while the worker generates. */
+.running::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-brand-violet);
+  content: '';
+  animation: pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running::before {
+    animation: none;
+  }
 }
 
 .summary {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
+  align-items: center;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.valid {
-  color: var(--color-matched);
+/* Status pills share the SQL panel's language: a cyan dot when everything holds. */
+.valid,
+.invalid {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.1rem var(--space-3) 0.1rem var(--space-2);
+  border: 1px solid;
+  border-radius: 999px;
 }
 
-.invalid,
+.valid::before,
+.invalid::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+
+.valid {
+  border-color: color-mix(in srgb, var(--color-brand-cyan) 35%, transparent);
+  background: color-mix(in srgb, var(--color-brand-cyan) 8%, transparent);
+  color: var(--color-text);
+}
+
+.valid::before {
+  background: var(--color-brand-cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-cyan) 20%, transparent);
+}
+
+.invalid {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  color: var(--color-danger);
+}
+
 .error {
   color: var(--color-danger);
 }

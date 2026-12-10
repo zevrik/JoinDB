@@ -173,3 +173,84 @@ code {
     scrollbar-width: thin;
   }
 }
+
+/*
+ * Range sliders everywhere: a thin track filled with the brand gradient up to the value, and a light
+ * thumb ringed in violet. Chromium needs the fill position as --fill (a percentage the component
+ * sets); Firefox draws the fill itself with ::-moz-range-progress.
+ */
+input[type='range'] {
+  height: 1.25rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+input[type='range']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background:
+    linear-gradient(to right, transparent var(--fill, 0%), var(--color-border) 0),
+    var(--gradient-brand);
+}
+
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+input[type='range']::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gradient-brand);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 3px solid var(--color-brand-violet);
+  border-radius: 50%;
+  background: var(--color-text);
+  transition: box-shadow var(--duration-fast) ease;
+  appearance: none;
+}
+
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--color-brand-violet);
+  border-radius: 50%;
+  background: var(--color-text);
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+input[type='range']:not(:disabled):hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-violet) 25%, transparent);
+}
+
+input[type='range']:not(:disabled):hover::-moz-range-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-violet) 25%, transparent);
+}
+
+/* Focus shows on the thumb, in the app's focus colour. */
+input[type='range']:focus-visible {
+  outline: none;
+}
+
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+input[type='range']:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--color-focus);
+}

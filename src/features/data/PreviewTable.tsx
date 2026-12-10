@@ -27,6 +27,8 @@ export function PreviewTable({
   version,
 }: PreviewTableProps) {
   const byId = new Map(columns.map((column) => [column.id, column]))
+  // A column whose values are numbers aligns right, header included, so digits line up.
+  const numeric = columnIds.map((_, cell) => rows.some((row) => typeof row[cell] === 'number'))
 
   return (
     <section className={styles.preview} aria-label={`Preview of ${tableName}`}>
@@ -37,8 +39,8 @@ export function PreviewTable({
         <table className={styles.table}>
           <thead>
             <tr>
-              {columnIds.map((id) => (
-                <th key={id} scope="col">
+              {columnIds.map((id, cell) => (
+                <th key={id} scope="col" className={numeric[cell] ? styles.number : undefined}>
                   {byId.get(id)?.name ?? ''}
                 </th>
               ))}
@@ -73,8 +75,14 @@ function Cell({ value }: { value: Value }) {
     )
   }
   const text = String(value)
+  const kind =
+    typeof value === 'number'
+      ? styles.number
+      : typeof value === 'boolean'
+        ? styles.literal
+        : undefined
   return (
-    <td className={typeof value === 'number' ? styles.number : undefined} title={text}>
+    <td className={kind} title={text}>
       {text}
     </td>
   )

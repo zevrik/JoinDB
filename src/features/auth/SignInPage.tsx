@@ -6,9 +6,11 @@ import { FullPageStatus } from '../../components/FullPageStatus'
 import { safeRedirectPath } from '../../lib/routes'
 import type { AuthProviderId } from './authContext'
 import { describeAuthError } from './authErrors'
+import { ProviderIcon } from './ProviderIcon'
 import styles from './SignInPage.module.css'
 import { useAuth } from './useAuth'
 
+// The first provider is the primary action; the rest are secondary, so the card has one focal button.
 const PROVIDERS: readonly { id: AuthProviderId; label: string }[] = [
   { id: 'google', label: 'Continue with Google' },
   { id: 'github', label: 'Continue with GitHub' },
@@ -64,13 +66,16 @@ export function SignInPage() {
         )}
 
         <div className={styles.actions}>
-          {PROVIDERS.map(({ id, label }) => (
+          {PROVIDERS.map(({ id, label }, index) => (
             <Button
               key={id}
+              variant={index === 0 ? 'primary' : 'secondary'}
+              className={styles.provider}
               onClick={() => void handleSignIn(id)}
               disabled={!configured || pending !== null}
               aria-busy={pending === id}
             >
+              <ProviderIcon provider={id} className={styles.providerIcon} />
               {pending === id ? 'Signing in…' : label}
             </Button>
           ))}

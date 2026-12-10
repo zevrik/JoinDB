@@ -15,16 +15,45 @@
       color-mix(in srgb, var(--color-brand-cyan) 12%, transparent),
       transparent 70%
     ),
+    /* The schema canvas's faint violet dot grid. */
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--color-brand-violet) 20%, transparent) 1px,
+        transparent 1.5px
+      )
+      0 0 / 24px 24px,
     var(--color-bg);
 }
 
 .card {
+  position: relative;
   width: min(100%, 24rem);
   padding: var(--space-8);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-raised);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 12%, var(--color-surface)),
+    var(--color-surface) 9rem
+  );
+  box-shadow: var(--shadow-raised), var(--shadow-glow);
+}
+
+/* The same curved brand border as the cards in the app, fading down the sides. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .mark {
@@ -32,6 +61,7 @@
   width: 3.5rem;
   height: 3.5rem;
   margin-bottom: var(--space-4);
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--color-brand-violet) 40%, transparent));
 }
 
 .title {
@@ -65,11 +95,22 @@
   gap: var(--space-3);
 }
 
+.provider {
+  width: 100%;
+}
+
+.providerIcon {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
 .notice {
   margin-bottom: var(--space-6);
   padding: var(--space-4);
-  border: 1px solid var(--color-warning);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 55%, transparent);
   border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
   color: var(--color-text);
   font-size: var(--font-size-sm);
 }
@@ -85,6 +126,10 @@
 
 .error {
   margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   color: var(--color-danger);
   font-size: var(--font-size-sm);
 }

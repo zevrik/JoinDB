@@ -93,7 +93,15 @@ export function ProjectsDialog({ uid, onClose }: ProjectsDialogProps) {
       {listing.status === 'done' && listing.projects.length > 0 && (
         <ul className={styles.list} aria-label="Saved projects">
           {listing.projects.map((project) => (
-            <li key={project.id} className={styles.item} aria-label={project.name}>
+            <li
+              key={project.id}
+              className={styles.item}
+              aria-label={project.name}
+              data-open={project.id === openId || undefined}
+            >
+              <span className={styles.tile} aria-hidden="true">
+                {project.name.trim().charAt(0).toUpperCase() || '?'}
+              </span>
               <span className={styles.name}>
                 {project.name}
                 {project.id === openId && <span className={styles.open}> (open)</span>}

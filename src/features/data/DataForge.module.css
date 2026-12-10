@@ -9,6 +9,19 @@
   display: grid;
   grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
   min-height: 0;
+  /* The same soft brand glows as the schema canvas. */
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 40% 100%,
+      color-mix(in srgb, var(--color-brand-cyan) 5%, transparent),
+      transparent 50%
+    ),
+    var(--color-bg);
 }
 
 .empty {

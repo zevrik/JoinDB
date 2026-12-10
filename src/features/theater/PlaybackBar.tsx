@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { formatCount } from './format'
 import styles from './PlaybackBar.module.css'
 import { SPEEDS, type Playback, type Speed } from './usePlayback'
@@ -71,6 +72,7 @@ export function PlaybackBar({ playback, total }: PlaybackBarProps) {
         min={0}
         max={total}
         value={position}
+        style={{ '--fill': `${total > 0 ? (position / total) * 100 : 0}%` } as CSSProperties}
         disabled={total === 0}
         aria-label="Step"
         aria-valuetext={`Step ${formatCount(position)} of ${formatCount(total)}`}

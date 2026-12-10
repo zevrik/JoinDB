@@ -3,8 +3,8 @@
   padding: var(--space-2) 0;
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.5;

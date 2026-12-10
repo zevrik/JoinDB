@@ -24,24 +24,55 @@
 }
 
 .item {
+  position: relative;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg);
-  transition: border-color var(--duration-fast) ease;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 }
 
+.item:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 35%, var(--color-border));
+}
+
+/* The selected table looks like a selected card on the schema canvas. */
 .item[data-selected] {
-  border-color: var(--color-accent);
+  border-color: var(--color-brand-violet);
+  background: color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-bg));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-brand-violet) 18%, transparent),
+    var(--shadow-glow);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.item[data-selected]::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .select {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-2);
-  align-items: baseline;
+  align-items: center;
   padding: 0;
   border: 0;
   background: none;
@@ -52,9 +83,24 @@
 }
 
 .step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+
+.item[data-selected] .step {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
 }
 
 .name {
@@ -62,6 +108,11 @@
   font-family: var(--font-mono);
   font-weight: 600;
   text-overflow: ellipsis;
+}
+
+.select:focus-visible {
+  outline-offset: 4px;
+  border-radius: var(--radius);
 }
 
 .after {

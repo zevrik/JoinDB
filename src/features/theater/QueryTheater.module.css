@@ -22,6 +22,19 @@
   min-height: 0;
   padding: var(--space-4);
   overflow-y: auto;
+  /* The same soft brand glows as the schema canvas. */
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 40% 100%,
+      color-mix(in srgb, var(--color-brand-cyan) 5%, transparent),
+      transparent 50%
+    ),
+    var(--color-bg);
 }
 
 .placeholder {
@@ -30,6 +43,14 @@
   height: 100%;
   color: var(--color-text-muted);
   text-align: center;
+}
+
+/* A dashed brand frame around the hint, like an empty stage waiting for a run. */
+.placeholder p {
+  padding: var(--space-6) var(--space-8);
+  border: 1px dashed color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-brand-violet) 5%, transparent);
 }
 
 .placeholder p {

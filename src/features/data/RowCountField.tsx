@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { MAX_ROWS, MIN_ROWS } from '../../engine/data/types'
 import styles from './RowCountField.module.css'
 import { formatCount, rowsToSlider, SLIDER_STEPS, sliderToRows } from './rowScale'
@@ -28,6 +28,8 @@ export function RowCountField({ tableName, value, onChange }: RowCountFieldProps
         min={0}
         max={SLIDER_STEPS}
         value={rowsToSlider(value)}
+        // The filled part of the track, drawn in CSS: browsers only expose it natively in Firefox.
+        style={{ '--fill': `${(rowsToSlider(value) / SLIDER_STEPS) * 100}%` } as CSSProperties}
         aria-label={`Rows in ${tableName}`}
         aria-valuetext={`${formatCount(value)} rows`}
         onChange={(event) => onChange(sliderToRows(Number(event.target.value)))}

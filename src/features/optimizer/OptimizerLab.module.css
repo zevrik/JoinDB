@@ -25,6 +25,19 @@
   min-height: 0;
   padding: var(--space-4);
   overflow-y: auto;
+  /* The same soft brand glows as the schema canvas. */
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 40% 100%,
+      color-mix(in srgb, var(--color-brand-cyan) 5%, transparent),
+      transparent 50%
+    ),
+    var(--color-bg);
 }
 
 .actions {
@@ -34,15 +47,22 @@
 }
 
 .shortcut {
+  padding: 0.1rem var(--space-2);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
 }
 
 .error {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
   border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
@@ -64,6 +84,10 @@
 .placeholder p {
   max-width: 32rem;
   margin: 0;
+  padding: var(--space-6) var(--space-8);
+  border: 1px dashed color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-brand-violet) 5%, transparent);
 }
 
 .empty {
@@ -103,6 +127,16 @@
   display: grid;
   min-height: 12rem;
   max-height: 22rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.editor:focus-within {
+  border-color: var(--color-brand-violet);
 }
 
 .examples {
@@ -112,23 +146,30 @@
 }
 
 .example {
-  padding: 0.15rem var(--space-2);
+  padding: 0.15rem var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-bg);
+  background: var(--color-editor-bg);
   color: var(--color-text-muted);
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
   transition:
     border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
     color var(--duration-fast) ease;
 }
 
-.example:hover,
-.example[aria-pressed='true'] {
-  border-color: var(--color-accent);
+.example:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 55%, var(--color-border));
   color: var(--color-text);
+}
+
+/* The example in the editor: the brand gradient, like the selected options elsewhere. */
+.example[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
 }
 
 .example:focus-visible {

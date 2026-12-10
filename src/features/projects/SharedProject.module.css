@@ -2,6 +2,19 @@
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 100vh;
+  /* The same soft brand glows as the workspace tabs. */
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 20% 100%,
+      color-mix(in srgb, var(--color-brand-cyan) 6%, transparent),
+      transparent 50%
+    ),
+    var(--color-bg);
 }
 
 .header {
@@ -11,7 +24,7 @@
   gap: var(--space-3) var(--space-6);
   padding: var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-brand-indigo) 9%, var(--color-surface));
 }
 
 .brand {
@@ -67,9 +80,21 @@
   padding: var(--space-6);
 }
 
+/* Section headings carry a short brand bar, like the cards' top border. */
 .section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 var(--space-3);
   font-size: var(--font-size-md);
+}
+
+.section::before {
+  width: 1.25rem;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--gradient-brand);
+  content: '';
 }
 
 .tables {
@@ -80,13 +105,36 @@
 }
 
 .card {
+  position: relative;
   display: grid;
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-surface)),
+    var(--color-surface) 4rem
+  );
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .cardHeader {
@@ -121,19 +169,41 @@
   font-family: var(--font-mono);
 }
 
+/* Column types in the SQL editor's type cyan. */
+.columnName + .meta {
+  color: var(--color-syntax-type);
+  font-family: var(--font-mono);
+}
+
 .flag {
   margin-left: var(--space-1);
-  padding: 0 var(--space-1);
+  padding: 0 5px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* Key badges match the schema cards: PK in the accent gradient, FK in the foreign-key blue. */
+.flag[data-kind='PK'] {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+}
+
+.flag[data-kind='FK'] {
+  border-color: transparent;
+  background: var(--color-key-foreign);
+  color: var(--color-on-accent);
 }
 
 .scroll {
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  background: var(--color-editor-bg);
 }
 
 .preview {
@@ -154,17 +224,36 @@
   white-space: nowrap;
 }
 
+.preview td {
+  border-bottom-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
 .preview th {
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-brand-indigo) 14%, var(--color-surface));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-brand-violet) 45%, transparent);
+  color: var(--color-text);
+}
+
+.preview tbody tr {
+  transition: background-color var(--duration-fast) ease;
+}
+
+.preview tbody tr:hover {
+  background: var(--color-editor-active-line);
 }
 
 .preview tbody tr:last-child td {
   border-bottom: 0;
 }
 
+/* Values use the SQL editor's syntax colours, as in the Data tab's preview. */
+.preview td[data-number] {
+  color: var(--color-syntax-number);
+  font-variant-numeric: tabular-nums;
+}
+
 .preview td[data-null] {
-  color: var(--color-text-muted);
+  color: var(--color-syntax-comment);
   font-style: italic;
 }
 
@@ -184,10 +273,13 @@
   padding: var(--space-3);
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  border-left: 3px solid var(--color-brand-violet);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
   font-family: var(--font-mono);
   font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 .missing {
@@ -198,10 +290,34 @@
   min-height: 100vh;
   padding: var(--space-8);
   text-align: center;
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      color-mix(in srgb, var(--color-brand-violet) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 20% 100%,
+      color-mix(in srgb, var(--color-brand-cyan) 6%, transparent),
+      transparent 50%
+    ),
+    var(--color-bg);
 }
 
+/* Styled like the primary button, so the way out is obvious. */
 .link {
-  color: var(--color-focus);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+  font-weight: 500;
+  text-decoration: none;
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+.link:hover {
+  box-shadow: var(--shadow-glow);
 }
 
 @media (max-width: 900px) {

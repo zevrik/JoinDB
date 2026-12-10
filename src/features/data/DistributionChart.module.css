@@ -1,4 +1,6 @@
+/* Positioned, so the visually hidden data table stays inside the chart and its scroll area. */
 .chart {
+  position: relative;
   display: grid;
   gap: var(--space-1);
   min-width: 0;

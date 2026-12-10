@@ -28,6 +28,8 @@
 .track {
   height: 10px;
   margin: 0;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--color-border) 45%, transparent);
 }
 
 /* A thin bar from a square baseline to a rounded data end. */

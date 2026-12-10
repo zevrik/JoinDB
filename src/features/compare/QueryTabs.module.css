@@ -21,14 +21,23 @@
   display: flex;
   align-items: center;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  transition: border-color var(--duration-fast) ease;
+  border-radius: 999px;
+  background: var(--color-editor-bg);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
+.tab:hover {
+  border-color: color-mix(in srgb, var(--series) 50%, var(--color-border));
+}
+
+/* The selected query takes its own series colour, so the tab matches its line and bars. */
 .tab[data-selected='true'] {
   border-color: var(--series);
-  background: var(--color-surface-raised);
+  background: color-mix(in srgb, var(--series) 14%, var(--color-surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series) 18%, transparent);
 }
 
 .select,
@@ -59,6 +68,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--series);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--series) 25%, transparent);
 }
 
 .remove {
@@ -77,15 +87,39 @@
 .add:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-  border-radius: var(--radius);
+  border-radius: 999px;
 }
 
+/* A dashed violet chip, like the index chip in the Queries tab. */
 .add {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed var(--color-brand-violet);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-brand-violet) 10%, transparent);
+  color: var(--color-text);
+  font-weight: 600;
+  transition:
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.add:hover {
+  background: color-mix(in srgb, var(--color-brand-violet) 20%, transparent);
+  box-shadow: var(--shadow-glow);
 }
 
 .editor {
   display: grid;
   min-height: 12rem;
   max-height: 22rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-editor-bg);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.editor:focus-within {
+  border-color: var(--color-brand-violet);
 }

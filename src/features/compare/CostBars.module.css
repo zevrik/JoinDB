@@ -1,10 +1,33 @@
 .panel {
   display: grid;
   gap: var(--space-4);
+  position: relative;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-brand-indigo) 10%, var(--color-surface)),
+    var(--color-surface) 5rem
+  );
+  box-shadow: var(--shadow-raised);
+}
+
+/* The same curved brand border as the schema cards, fading down the sides. */
+.panel::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 .header {
@@ -35,16 +58,19 @@
 
 .error {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
   border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   color: var(--color-danger);
 }
 
 .badge {
   display: inline-block;
   padding: 0 var(--space-2);
-  border: 1px solid var(--color-text);
+  border: 1px solid transparent;
   border-radius: 999px;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -80,7 +106,8 @@
 
 /* The winner is outlined and starred, so it never relies on colour alone. */
 .row[data-winner='true'] {
-  border-color: var(--color-text-muted);
+  border-color: color-mix(in srgb, var(--color-brand-violet) 55%, var(--color-border));
+  background: color-mix(in srgb, var(--color-brand-violet) 8%, transparent);
 }
 
 .row[data-winner='true'] .rowLabel::after {
@@ -105,6 +132,8 @@
 
 .track {
   height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--color-border) 45%, transparent);
 }
 
 /* A thin bar from a square baseline to a rounded data end. */

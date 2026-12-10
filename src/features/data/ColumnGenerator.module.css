@@ -7,6 +7,13 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text) 3%, transparent) inset;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.column:hover,
+.column:focus-within {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 35%, var(--color-border));
 }
 
 .identity {
@@ -23,7 +30,8 @@
 }
 
 .type {
-  color: var(--color-text-muted);
+  /* The same cyan as types in the SQL editor. */
+  color: var(--color-syntax-type);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
 }
@@ -34,13 +42,28 @@
   gap: var(--space-1);
 }
 
+/* Key badges match the schema cards: PK in the accent gradient, FK in the foreign-key blue. */
 .badge {
-  padding: 0 0.35rem;
+  padding: 0 5px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 4px;
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-size: 0.7rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.badge[data-kind='PK'] {
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
+  color: var(--color-on-accent);
+}
+
+.badge[data-kind='FK'] {
+  border-color: transparent;
+  background: var(--color-key-foreign);
+  color: var(--color-on-accent);
 }
 
 .settings {
@@ -59,21 +82,51 @@
   white-space: nowrap;
 }
 
+/* A themed dropdown; the chevron is two gradient triangles, so it stays in token colours. */
 .select {
   width: 100%;
   max-width: 18rem;
   min-height: 2rem;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-8) 0 var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface-raised);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px)
+      50% / 5px 5px,
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%) no-repeat
+      calc(100% - 10px) 50% / 5px 5px,
+    var(--color-surface-raised);
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-sm);
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--duration-fast) ease;
 }
 
+.select:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+.select:focus-visible {
+  border-color: var(--color-brand-violet);
+  outline-offset: 0;
+}
+
+.select option,
+.select optgroup {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+/* Foreign keys are fixed: shown in the foreign-key blue, with no chevron. */
 .select:disabled {
+  padding-right: var(--space-3);
+  border-color: color-mix(in srgb, var(--color-key-foreign) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-key-foreign) 10%, var(--color-surface));
   color: var(--color-text-muted);
+  cursor: default;
+  opacity: 1;
 }
 
 .distribution {

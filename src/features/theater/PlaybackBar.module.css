@@ -23,11 +23,13 @@
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: border-color var(--duration-fast) ease;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
 .button:not(:disabled):hover {
-  border-color: var(--color-text-muted);
+  border-color: color-mix(in srgb, var(--color-brand-violet) 55%, var(--color-border));
 }
 
 .button:disabled {
@@ -37,19 +39,18 @@
 
 .play {
   border-color: transparent;
-  background: var(--color-accent);
+  background: var(--color-accent) var(--gradient-accent);
   color: var(--color-on-accent);
 }
 
 .play:not(:disabled):hover {
   border-color: transparent;
-  background: var(--color-accent-hover);
+  box-shadow: var(--shadow-glow);
 }
 
 .scrubber {
   flex: 1 1 12rem;
   min-width: 8rem;
-  accent-color: var(--color-accent);
 }
 
 .position {
@@ -68,12 +69,36 @@
   font-size: var(--font-size-sm);
 }
 
+/* The themed dropdown from the Data tab; the chevron is two gradient triangles. */
 .speed select {
   min-height: 2rem;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-6) 0 var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface-raised);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%) no-repeat calc(100% - 15px)
+      50% / 5px 5px,
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%) no-repeat
+      calc(100% - 10px) 50% / 5px 5px,
+    var(--color-surface-raised);
   color: var(--color-text);
   font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.speed select:hover {
+  border-color: color-mix(in srgb, var(--color-brand-violet) 45%, var(--color-border));
+}
+
+.speed select:focus-visible {
+  border-color: var(--color-brand-violet);
+  outline-offset: 0;
+}
+
+.speed option {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
 }
