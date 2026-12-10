@@ -14,6 +14,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keys: [shortcutLabel('alt', `1–${TABS.length}`)],
         action: 'Open a tab, in the order shown',
       },
+      { keys: ['Alt'], action: 'Tap to show each tab’s number, then press it' },
       { keys: [shortcutLabel('mod', 'S')], action: 'Save the project' },
       { keys: ['?'], action: 'Show these shortcuts' },
       { keys: ['Esc'], action: 'Close a dialog or menu' },
