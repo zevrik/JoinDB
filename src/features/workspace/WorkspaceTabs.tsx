@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { shortcutLabel } from '../../lib/shortcuts'
 import styles from './WorkspaceTabs.module.css'
@@ -107,35 +107,17 @@ export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps)
                   transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
                 />
               )}
-              {/* The number takes the icon's place, so the row does not shift. */}
-              <AnimatePresence initial={false} mode="popLayout">
-                {keyTips ? (
-                  <motion.kbd
-                    key="tip"
-                    className={styles.keyTip}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, scale: 0.6 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.6 }}
-                    transition={{ duration: 0.12 }}
-                  >
+              {/* The number lies over the icon in one fixed slot, so no tab changes width. */}
+              <span className={styles.glyph} data-tips={keyTips}>
+                <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true">
+                  {ICON_PATHS[tab.id]}
+                </svg>
+                {keyTips && (
+                  <kbd className={styles.keyTip} aria-hidden="true">
                     {index + 1}
-                  </motion.kbd>
-                ) : (
-                  <motion.svg
-                    key="icon"
-                    className={styles.icon}
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.12 }}
-                  >
-                    {ICON_PATHS[tab.id]}
-                  </motion.svg>
+                  </kbd>
                 )}
-              </AnimatePresence>
+              </span>
               <span className={styles.label}>{tab.label}</span>
             </button>
           )
