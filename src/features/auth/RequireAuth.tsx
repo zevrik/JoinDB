@@ -11,7 +11,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (state.status === 'loading') return <FullPageStatus message="Checking your session…" />
   if (state.status === 'signed-out') {
-    return <Navigate to={ROUTES.signIn} replace state={{ from: location.pathname }} />
+    return (
+      <Navigate to={ROUTES.signIn} replace state={{ from: location.pathname + location.search }} />
+    )
   }
   return children
 }

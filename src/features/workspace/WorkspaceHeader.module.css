@@ -1,0 +1,85 @@
+.header {
+  display: grid;
+  grid-template-areas: 'start center end';
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.start {
+  display: flex;
+  grid-area: start;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.center {
+  grid-area: center;
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  grid-area: end;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.end button {
+  min-height: 2.25rem;
+}
+
+.brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.logo {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.wordmark {
+  width: auto;
+  height: 1.05rem;
+}
+
+.divider {
+  color: var(--color-border);
+  font-size: 1.25rem;
+  font-weight: 300;
+}
+
+/* Narrower screens: the sections move to a full-width second row that scrolls sideways. */
+@media (max-width: 1100px) {
+  .header {
+    grid-template-areas:
+      'start end'
+      'center center';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .wordmark,
+  .divider {
+    display: none;
+  }
+}

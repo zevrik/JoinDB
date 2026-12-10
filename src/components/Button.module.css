@@ -12,7 +12,8 @@
   cursor: pointer;
   transition:
     background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
 .button:disabled {
@@ -21,12 +22,12 @@
 }
 
 .primary {
-  background: var(--color-accent);
+  background: var(--color-accent) var(--gradient-accent);
   color: var(--color-on-accent);
 }
 
 .primary:not(:disabled):hover {
-  background: var(--color-accent-hover);
+  box-shadow: var(--shadow-glow);
 }
 
 .secondary {

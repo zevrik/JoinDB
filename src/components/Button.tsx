@@ -1,9 +1,10 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import styles from './Button.module.css'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+/** Accepts every <button> prop, ref included (React 19 passes ref as a prop). */
+type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant
 }
 

@@ -55,6 +55,13 @@ export function applySnapshot(snapshot: ProjectSnapshot): void {
   optimizerStore.setState({ ...optimizerStore.getInitialState(), sql: queries.optimizer })
 }
 
+/** Calls `listener` whenever anything a snapshot holds may have changed. */
+export function subscribeWorkspace(listener: () => void): () => void {
+  const stores = [schemaStore, dataStore, indexStore, theaterStore, compareStore, optimizerStore]
+  const unsubscribes = stores.map((store) => store.subscribe(listener))
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
+
 /** A blank workspace with a fresh seed, for "New project". */
 export function emptySnapshot(name = DEFAULT_PROJECT_NAME): ProjectSnapshot {
   return {

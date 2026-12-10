@@ -2,17 +2,33 @@
   position: relative;
   height: 100%;
   min-height: 0;
-  --xy-background-color: var(--color-bg);
-  --xy-background-pattern-color: var(--color-border);
+  /* A faint glow in the two brand hues sits behind the grid. */
+  background:
+    radial-gradient(
+      48rem 32rem at 20% 10%,
+      color-mix(in srgb, var(--color-brand-indigo) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 30rem at 85% 90%,
+      color-mix(in srgb, var(--color-brand-cyan) 7%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg);
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: color-mix(in srgb, var(--color-brand-violet) 24%, transparent);
   --xy-node-background-color: transparent;
   --xy-node-border: none;
   --xy-node-boxshadow-selected: none;
+  --xy-controls-box-shadow: var(--shadow-raised);
   --xy-controls-button-background-color: var(--color-surface);
   --xy-controls-button-background-color-hover: var(--color-surface-raised);
-  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-color: var(--color-text-muted);
+  --xy-controls-button-color-hover: var(--color-text);
   --xy-controls-button-border-color: var(--color-border);
-  --xy-edge-stroke: var(--color-scanned);
-  --xy-edge-stroke-selected: var(--color-accent);
+  --xy-edge-stroke: var(--color-relation);
+  --xy-edge-stroke-selected: var(--color-brand-cyan);
+  --xy-attribution-background-color: transparent;
 }
 
 /* Cards draw their own frame; React Flow's default node chrome would double it. */
@@ -21,6 +37,21 @@
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.canvas :global(.react-flow__controls) {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.canvas :global(.react-flow__controls-button:last-child) {
+  border-bottom: 0;
+}
+
+.canvas :global(.react-flow__attribution a) {
+  color: var(--color-text-muted);
+  opacity: 0.6;
 }
 
 .edge :global(.react-flow__edge-path) {

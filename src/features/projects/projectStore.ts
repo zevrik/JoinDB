@@ -16,6 +16,8 @@ export type ProjectState = {
   notice: ProjectNotice | null
   /** The link of the latest share, shown in the share dialog. */
   shareUrl: string | null
+  /** The workspace differs from what was last saved or opened. */
+  dirty: boolean
 }
 
 export type ProjectActions = {
@@ -36,6 +38,7 @@ export function createProjectStore() {
     task: null,
     notice: null,
     shareUrl: null,
+    dirty: false,
     setName: (name) => set({ name }),
     started: (task) => set({ task, notice: null }),
     succeeded: (patch, notice) =>

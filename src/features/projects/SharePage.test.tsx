@@ -16,8 +16,8 @@ import { indexStore } from '../index-lab'
 import { optimizerStore } from '../optimizer'
 import { schemaStore } from '../schema'
 import { theaterStore } from '../theater'
-import { ProjectMenu } from './ProjectMenu'
 import { projectStore } from './projectStore'
+import { ShareButton } from './ShareButton'
 import { SharePage } from './SharePage'
 
 vi.mock('../../lib/projectsRepository', () => import('../../test/fakeProjectsRepository'))
@@ -97,7 +97,7 @@ function openShareLink(path: string, value: AuthContextValue) {
 
 /** Shares the filled workspace from the header menu and returns the link's path. */
 async function shareFromMenu(): Promise<string> {
-  render(<ProjectMenu uid="owner" />)
+  render(<ShareButton uid="owner" />)
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
   })

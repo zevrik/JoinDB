@@ -19,9 +19,12 @@
   cursor: pointer;
 }
 
-.summary:hover,
-.summary[aria-expanded='true'] {
+.summary:hover {
   background: var(--color-surface-raised);
+}
+
+.summary[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-brand-violet) 10%, var(--color-surface-raised));
 }
 
 .name {
@@ -42,21 +45,25 @@
 }
 
 .badge {
-  padding: 0 4px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: var(--color-border);
+  background: var(--color-surface-raised);
   color: var(--color-text-muted);
   font-size: 0.7em;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .badge[data-kind='PK'] {
-  background: var(--color-accent);
+  border-color: transparent;
+  background: var(--color-accent) var(--gradient-accent);
   color: var(--color-on-accent);
 }
 
 .badge[data-kind='FK'] {
-  background: var(--color-scanned);
+  border-color: transparent;
+  background: var(--color-key-foreign);
   color: var(--color-on-accent);
 }
 
@@ -66,7 +73,7 @@
   min-width: 0;
   min-height: 0;
   border: 0;
-  background: var(--color-border);
+  background: var(--color-relation);
   opacity: 0;
 }
 
@@ -77,9 +84,10 @@
   left: 50%;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-accent) var(--gradient-accent);
+  box-shadow: var(--shadow-glow);
   color: var(--color-on-accent);
   font: inherit;
   font-weight: 700;

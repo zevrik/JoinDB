@@ -12,6 +12,7 @@ import { schemaStore } from '../schema'
 import { theaterStore } from '../theater'
 import { ProjectMenu } from './ProjectMenu'
 import { projectStore } from './projectStore'
+import { ShareButton } from './ShareButton'
 
 vi.mock('../../lib/projectsRepository', () => import('../../test/fakeProjectsRepository'))
 
@@ -23,6 +24,15 @@ function resetWorkspace() {
   compareStore.setState(compareStore.getInitialState())
   optimizerStore.setState(optimizerStore.getInitialState())
   projectStore.setState(projectStore.getInitialState())
+}
+
+function renderHeader() {
+  render(
+    <>
+      <ProjectMenu uid="u1" />
+      <ShareButton uid="u1" />
+    </>,
+  )
 }
 
 function savedSnapshot(id: string) {
@@ -38,15 +48,20 @@ function settled() {
   return waitFor(() => expect(projectStore.getState().task).toBeNull())
 }
 
-async function click(name: string) {
+const status = () => screen.getByRole('status').textContent
+
+/** Opens the project menu from its name and picks an item. */
+async function choose(item: string | RegExp) {
+  fireEvent.click(screen.getByRole('button', { name: /^Project: / }))
+  const menu = screen.getByRole('menu')
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name }))
+    fireEvent.click(within(menu).getByRole('menuitem', { name: item }))
   })
   await settled()
 }
 
 async function openProjectsDialog() {
-  await click('Projects')
+  await choose('Open project…')
   return screen.findByRole('dialog', { name: 'Projects' })
 }
 
@@ -58,14 +73,19 @@ describe('ProjectMenu', () => {
 
   afterEach(() => vi.restoreAllMocks())
 
-  it('saves the workspace under the user, then saves changes to the same project', async () => {
+  it('renames and saves the project, then saves changes to the same one', async () => {
     schemaStore.getState().loadSql(EXAMPLE_SCHEMA_SQL)
-    render(<ProjectMenu uid="u1" />)
-    fireEvent.change(screen.getByRole('textbox', { name: 'Project name' }), {
-      target: { value: 'Shop' },
+    renderHeader()
+    await choose('Rename…')
+    const rename = screen.getByRole('dialog', { name: 'Rename project' })
+    fireEvent.change(within(rename).getByRole('textbox', { name: 'Name' }), {
+      target: { value: '  Shop  ' },
     })
-    await click('Save')
-    expect(screen.getByRole('status').textContent).toBe('Saved')
+    fireEvent.click(within(rename).getByRole('button', { name: 'Rename' }))
+    expect(screen.getByRole('button', { name: 'Project: Shop' })).toBeTruthy()
+
+    await choose(/^Save/)
+    expect(status()).toBe('Saved')
     const [id] = [...fakeStorage.projects.keys()]
     if (!id) throw new Error('nothing saved')
     expect(fakeStorage.projects.get(id)?.uid).toBe('u1')
@@ -73,31 +93,43 @@ describe('ProjectMenu', () => {
     // Only settings are stored: no generated rows.
     expect(fakeStorage.projects.get(id)?.json).not.toMatch(/"rows"/)
 
+    // An edit shows up as unsaved, with a Save button right there.
     act(() => dataStore.getState().setSeed(99))
+    await waitFor(() => expect(status()).toBe('Unsaved changes'), { timeout: 3000 })
     await act(async () => {
       fireEvent.keyDown(window, { key: 's', ctrlKey: true })
     })
     await settled()
     expect(fakeStorage.projects.size).toBe(1)
     expect(savedSnapshot(id).data.seed).toBe(99)
+    expect(status()).toBe('Saved')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
+  it('saves from the Save button next to the status', async () => {
+    renderHeader()
+    act(() => schemaStore.getState().loadSql('CREATE TABLE t (id INTEGER);'))
+    const save = await screen.findByRole('button', { name: 'Save' }, { timeout: 3000 })
+    await act(async () => {
+      fireEvent.click(save)
+    })
+    await settled()
+    expect(fakeStorage.projects.size).toBe(1)
   })
 
   it('opens a saved project, asking first when the open one has unsaved changes', async () => {
     schemaStore.getState().loadSql('CREATE TABLE first_one (id INTEGER PRIMARY KEY);')
-    render(<ProjectMenu uid="u1" />)
-    await click('Save')
+    renderHeader()
+    await choose(/^Save/)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     // Start over with a new project, which has unsaved work once a table is added.
-    let dialog = await openProjectsDialog()
-    await act(async () => {
-      fireEvent.click(within(dialog).getByRole('button', { name: 'New project' }))
-    })
+    await choose('New project')
     await waitFor(() => expect(schemaStore.getState().schema.tables).toEqual([]))
     expect(confirm).not.toHaveBeenCalled()
     act(() => schemaStore.getState().loadSql('CREATE TABLE second_one (id INTEGER);'))
 
-    dialog = await openProjectsDialog()
+    const dialog = await openProjectsDialog()
     const item = await within(dialog).findByRole('listitem', { name: 'Untitled project' })
     await act(async () => {
       fireEvent.click(within(item).getByRole('button', { name: 'Open' }))
@@ -124,7 +156,7 @@ describe('ProjectMenu', () => {
     })
     schemaStore.getState().loadSql('CREATE TABLE mine (id INTEGER);')
     vi.spyOn(window, 'confirm').mockReturnValue(false)
-    render(<ProjectMenu uid="u1" />)
+    renderHeader()
     const dialog = await openProjectsDialog()
     const item = await within(dialog).findByRole('listitem', { name: 'Other' })
     await act(async () => {
@@ -134,8 +166,8 @@ describe('ProjectMenu', () => {
   })
 
   it('deletes a project after confirming', async () => {
-    render(<ProjectMenu uid="u1" />)
-    await click('Save')
+    renderHeader()
+    await choose(/^Save/)
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const dialog = await openProjectsDialog()
     const item = await within(dialog).findByRole('listitem', { name: 'Untitled project' })
@@ -147,11 +179,29 @@ describe('ProjectMenu', () => {
     expect(projectStore.getState().projectId).toBeNull()
   })
 
+  it('navigates the menu with the keyboard and closes it with Escape', async () => {
+    renderHeader()
+    const trigger = screen.getByRole('button', { name: /^Project: / })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    const menu = screen.getByRole('menu')
+    expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: /^Save/ }))
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(document.activeElement?.textContent).toBe('Rename…')
+    fireEvent.keyDown(menu, { key: 'End' })
+    expect(document.activeElement?.textContent).toBe('Open project…')
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  })
+
   it('shares a link that can be copied', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    render(<ProjectMenu uid="u1" />)
-    await click('Share')
+    renderHeader()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    })
+    await settled()
     const dialog = screen.getByRole('dialog', { name: 'Share link' })
     const link = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Share link' }).value
     expect(link).toMatch(/\/share\/Share\d{7}$/)
@@ -169,10 +219,8 @@ describe('ProjectMenu', () => {
     vi.spyOn(repository.getProjectsRepository(), 'save').mockRejectedValue(
       new repository.ProjectsError('denied', 'You do not have access to this.'),
     )
-    render(<ProjectMenu uid="u1" />)
-    await click('Save')
-    expect(screen.getByRole('status').textContent).toBe(
-      'Could not save: You do not have access to this.',
-    )
+    renderHeader()
+    await choose(/^Save/)
+    expect(status()).toBe('Could not save: You do not have access to this.')
   })
 })

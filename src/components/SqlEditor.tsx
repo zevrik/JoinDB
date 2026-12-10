@@ -5,6 +5,7 @@ import { basicSetup } from 'codemirror'
 import { useEffect, useRef } from 'react'
 import { minimalChange } from '../lib/minimalChange'
 import styles from './SqlEditor.module.css'
+import { sqlEditorTheme } from './sqlEditorTheme'
 
 export type LineFlash = { lines: readonly number[]; key: number }
 
@@ -43,27 +44,6 @@ const flashField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 })
 
-const theme = EditorView.theme(
-  {
-    '&': {
-      height: '100%',
-      backgroundColor: 'var(--color-surface)',
-      color: 'var(--color-text)',
-      fontSize: 'var(--font-size-sm)',
-    },
-    '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
-    '.cm-gutters': {
-      backgroundColor: 'var(--color-surface)',
-      color: 'var(--color-text-muted)',
-      borderRight: '1px solid var(--color-border)',
-    },
-    '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--color-surface-raised)' },
-    '&.cm-focused': { outline: 'none' },
-    '.cm-cursor': { borderLeftColor: 'var(--color-text)' },
-  },
-  { dark: true },
-)
-
 /** A CodeMirror 6 SQL editor that stays in sync with `value` without fighting the user's typing. */
 export function SqlEditor({ value, onChange, flash, label }: SqlEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -85,7 +65,7 @@ export function SqlEditor({ value, onChange, flash, label }: SqlEditorProps) {
         extensions: [
           basicSetup,
           sql({ dialect: PostgreSQL }),
-          theme,
+          sqlEditorTheme,
           flashField,
           EditorView.contentAttributes.of({ 'aria-label': initialRef.current.label }),
           EditorView.updateListener.of((update) => {

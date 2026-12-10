@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button } from '../../components/Button'
 import { SqlEditor } from '../../components/SqlEditor'
 import { generateSchemaSql } from '../../engine/schema/generateSchemaSql'
@@ -10,7 +10,14 @@ import styles from './SqlPanel.module.css'
 /** Wait for a pause in typing before re-parsing, so cards do not flicker on every keystroke. */
 const PARSE_DELAY_MS = 400
 
-export function SqlPanel() {
+type SqlPanelProps = {
+  id?: string
+  /** Shows a button that slides the panel away. */
+  onCollapse?: () => void
+  collapseRef?: Ref<HTMLButtonElement>
+}
+
+export function SqlPanel({ id, onCollapse, collapseRef }: SqlPanelProps) {
   const sql = useSchemaStore((s) => s.sql)
   const flash = useSchemaStore((s) => s.flash)
   const schema = useSchemaStore((s) => s.schema)
@@ -41,9 +48,12 @@ export function SqlPanel() {
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="sql-panel-title">
+    <section id={id} className={styles.panel} aria-labelledby="sql-panel-title">
       <header className={styles.header}>
         <h2 id="sql-panel-title" className={styles.title}>
+          <svg className={styles.titleIcon} viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4" />
+          </svg>
           SQL
         </h2>
         <div className={styles.actions}>
@@ -57,6 +67,22 @@ export function SqlPanel() {
           >
             Export .sql
           </Button>
+          {onCollapse && (
+            <Button
+              ref={collapseRef}
+              variant="ghost"
+              className={styles.collapse}
+              aria-label="Hide SQL panel"
+              aria-expanded="true"
+              aria-controls={id}
+              title="Hide SQL panel"
+              onClick={onCollapse}
+            >
+              <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" />
+              </svg>
+            </Button>
+          )}
         </div>
       </header>
 
@@ -87,7 +113,7 @@ export function SqlPanel() {
             ))}
           </ul>
         ) : (
-          <p className={styles.ok}>
+          <p className={styles.ok} data-state={hasTables ? 'synced' : 'empty'}>
             {hasTables ? 'Cards and SQL are in sync.' : 'Paste CREATE TABLE statements here.'}
           </p>
         )}

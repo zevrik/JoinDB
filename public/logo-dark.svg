@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 64" fill="none" role="img" aria-label="JoinDB">
+  <defs>
+    <linearGradient id="jdb-left" x1="3" y1="7" x2="41" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8A6BFF"/>
+      <stop offset="1" stop-color="#5A3DF0"/>
+    </linearGradient>
+    <linearGradient id="jdb-right" x1="23" y1="19" x2="61" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F6BFF"/>
+      <stop offset="1" stop-color="#1CC8F0"/>
+    </linearGradient>
+    <mask id="jdb-under-left" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <rect x="33.5" y="16.5" width="9" height="11" fill="#000"/>
+    </mask>
+    <mask id="jdb-under-right" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <rect x="21.5" y="36.5" width="9" height="11" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="6" y="10" width="32" height="32" rx="9" stroke="url(#jdb-left)" stroke-width="6" mask="url(#jdb-under-left)"/>
+  <rect x="26" y="22" width="32" height="32" rx="9" stroke="url(#jdb-right)" stroke-width="6" mask="url(#jdb-under-right)"/>
+  <rect x="11" y="15.5" width="10" height="4" rx="2" fill="url(#jdb-left)"/>
+  <rect x="11" y="23" width="7" height="3" rx="1.5" fill="url(#jdb-left)" opacity=".6"/>
+  <rect x="43" y="46" width="10" height="4" rx="2" fill="url(#jdb-right)"/>
+  <rect x="46" y="38.5" width="7" height="3" rx="1.5" fill="url(#jdb-right)" opacity=".6"/>
+  <defs>
+    <linearGradient id="jdb-db" x1="176" y1="0" x2="236" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8B6CFF"/>
+      <stop offset=".5" stop-color="#4C8DFF"/>
+      <stop offset="1" stop-color="#22C3F5"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-6)" stroke-width="8">
+    <g stroke="#F2F3FA">
+      <path d="M98 14V38a8 8 0 0 1-16 0v-2"/>
+      <circle cx="118" cy="37" r="9"/>
+      <path d="M138 25.5V50"/>
+      <path d="M149 50V24M149 36a9 9 0 0 1 18 0v14"/>
+    </g>
+    <circle cx="138" cy="17.5" r="4.5" fill="#F2F3FA" stroke="none"/>
+    <g stroke="url(#jdb-db)">
+      <path d="M180 18H189a14 14 0 0 1 0 28H180Z"/>
+      <path d="M224.5 46H214V18H223a6.75 6.75 0 0 1 0 13.5H214M223 31.5h1.5a7.25 7.25 0 0 1 0 14.5"/>
+    </g>
+  </g>
+</svg>

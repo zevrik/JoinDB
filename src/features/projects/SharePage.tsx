@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
 import { getProjectsRepository, type SharedProject } from '../../lib/projectsRepository'
@@ -87,8 +88,9 @@ function SharedProjectView({ shared }: { shared: SharedProject }) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link className={styles.brand} to={ROUTES.workspace}>
-          JoinDB
+        <Link className={styles.brand} to={ROUTES.workspace} aria-label="JoinDB">
+          <BrandMark className={styles.brandMark} />
+          <BrandWordmark className={styles.brandWordmark} />
         </Link>
         <div className={styles.heading}>
           <h1 className={styles.title}>{snapshot.name}</h1>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
+import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
 import { safeRedirectPath } from '../../lib/routes'
@@ -39,8 +40,10 @@ export function SignInPage() {
   return (
     <main className={styles.page}>
       <section className={styles.card} aria-labelledby="sign-in-title">
+        <BrandMark className={styles.mark} />
         <h1 id="sign-in-title" className={styles.title}>
-          JoinDB
+          <span className={styles.visuallyHidden}>JoinDB</span>
+          <BrandWordmark className={styles.wordmark} />
         </h1>
         <p className={styles.tagline}>Build schemas, generate data, and watch queries run.</p>
 
