@@ -31,7 +31,7 @@ then watch every query run step by step: joins, indexes, locks and normal forms 
 <br />
 
 <a href="https://joindb.nisargvekariya.me/">
-  <img alt="A 30-second tour of JoinDB: schema, data, queries, compare, optimizer, transactions and normalization" src="docs/joindb-demo.gif" width="75%" />
+  <img alt="A 30-second tour of JoinDB: schema, data, queries, compare, optimizer, transactions and normalization" src="docs/joindb-demo-enhanced.gif" width="75%" />
 </a>
 
 </div>
