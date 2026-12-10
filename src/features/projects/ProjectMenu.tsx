@@ -1,27 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Button } from '../../components/Button'
-import { SNAPSHOT_LIMITS } from '../../lib/projectSnapshot'
-import { saveProject, shareProject } from './projectActions'
+import { Menu, type MenuItem } from '../../components/Menu'
+import { shortcutLabel } from '../../lib/shortcuts'
+import { confirmReplace, saveProject, startNewProject, watchUnsavedChanges } from './projectActions'
 import styles from './ProjectMenu.module.css'
 import { ProjectsDialog } from './ProjectsDialog'
 import { projectStore, useProjectStore } from './projectStore'
-import { ShareDialog } from './ShareDialog'
+import { RenameDialog } from './RenameDialog'
+import { SaveStatus } from './SaveStatus'
 
 type ProjectMenuProps = {
   /** The signed-in user: projects are saved under their account. */
   uid: string
 }
 
-/** How long "Saved" stays next to the buttons. */
-const NOTICE_MS = 2500
+type OpenDialog = 'rename' | 'projects' | null
 
-/** Name, save, share and open projects, in the workspace header. */
+/**
+ * The project switcher in the workspace header: the project's name opens a menu to save, rename,
+ * start or open a project, and the save status sits beside it.
+ */
 export function ProjectMenu({ uid }: ProjectMenuProps) {
   const name = useProjectStore((s) => s.name)
   const task = useProjectStore((s) => s.task)
-  const notice = useProjectStore((s) => s.notice)
-  const shareUrl = useProjectStore((s) => s.shareUrl)
-  const [projectsOpen, setProjectsOpen] = useState(false)
+  const dirty = useProjectStore((s) => s.dirty)
+  const [dialog, setDialog] = useState<OpenDialog>(null)
+
+  useEffect(() => watchUnsavedChanges(), [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -34,42 +38,66 @@ export function ProjectMenu({ uid }: ProjectMenuProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [uid])
 
+  // Closing the tab with unsaved work gets the browser's "Leave site?" question.
   useEffect(() => {
-    if (notice?.tone !== 'success') return
-    const timer = window.setTimeout(() => projectStore.setState({ notice: null }), NOTICE_MS)
-    return () => window.clearTimeout(timer)
-  }, [notice])
+    if (!dirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
+
+  const items: MenuItem[] = [
+    {
+      id: 'save',
+      label: 'Save',
+      shortcut: shortcutLabel('mod', 'S'),
+      disabled: task !== null,
+      onSelect: () => void saveProject(uid),
+    },
+    { id: 'rename', label: 'Rename…', onSelect: () => setDialog('rename') },
+    { id: 'split', separator: true },
+    {
+      id: 'new',
+      label: 'New project',
+      disabled: task !== null,
+      onSelect: () => {
+        void confirmReplace().then(async (ok) => {
+          if (ok) await startNewProject()
+        })
+      },
+    },
+    {
+      id: 'open',
+      label: 'Open project…',
+      disabled: task !== null,
+      onSelect: () => setDialog('projects'),
+    },
+  ]
 
   return (
-    <div className={styles.menu}>
-      <input
-        className={styles.name}
-        aria-label="Project name"
-        value={name}
-        maxLength={SNAPSHOT_LIMITS.name}
-        onChange={(event) => projectStore.getState().setName(event.target.value)}
+    <div className={styles.project}>
+      <Menu
+        label={`Project: ${name}`}
+        triggerClassName={styles.trigger}
+        trigger={
+          <>
+            <span className={styles.name}>{name}</span>
+            <svg className={styles.chevron} viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </>
+        }
+        items={items}
       />
-      <Button
-        variant="ghost"
-        disabled={task !== null}
-        title="Save (Ctrl + S)"
-        onClick={() => void saveProject(uid)}
-      >
-        {task === 'saving' ? 'Saving…' : 'Save'}
-      </Button>
-      <Button variant="ghost" disabled={task !== null} onClick={() => void shareProject(uid)}>
-        {task === 'sharing' ? 'Sharing…' : 'Share'}
-      </Button>
-      <Button variant="ghost" disabled={task !== null} onClick={() => setProjectsOpen(true)}>
-        {task === 'opening' ? 'Opening…' : 'Projects'}
-      </Button>
-      <p className={styles.notice} role="status" data-tone={notice?.tone}>
-        {notice?.text}
-      </p>
-      {shareUrl && (
-        <ShareDialog url={shareUrl} onClose={() => projectStore.setState({ shareUrl: null })} />
+      <SaveStatus uid={uid} />
+      {dialog === 'rename' && (
+        <RenameDialog
+          name={name}
+          onRename={(next) => projectStore.getState().setName(next)}
+          onClose={() => setDialog(null)}
+        />
       )}
-      {projectsOpen && <ProjectsDialog uid={uid} onClose={() => setProjectsOpen(false)} />}
+      {dialog === 'projects' && <ProjectsDialog uid={uid} onClose={() => setDialog(null)} />}
     </div>
   )
 }

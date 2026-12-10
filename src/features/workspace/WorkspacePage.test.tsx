@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAuthValue, signedIn } from '../../test/authTestUtils'
 import { AuthContext } from '../auth/authContext'
@@ -17,59 +18,112 @@ vi.mock('../data', () => ({
 vi.mock('../theater', () => ({ QueryTheater: () => <p>query theater</p> }))
 vi.mock('../compare', () => ({ CompareLab: () => <p>compare lab</p> }))
 vi.mock('../optimizer', () => ({ OptimizerLab: () => <p>optimizer lab</p> }))
+vi.mock('../projects', () => ({
+  ProjectMenu: () => <p>project menu</p>,
+  ShareButton: () => <button type="button">Share</button>,
+}))
 
-function renderPage(signOut = vi.fn(() => Promise.resolve())) {
+/** Shows the router's current URL and offers a Back button, as the browser would. */
+function Browser() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  return (
+    <>
+      <output aria-label="URL">{location.pathname + location.search}</output>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Back
+      </button>
+    </>
+  )
+}
+
+function renderPage(path = '/', signOut = vi.fn(() => Promise.resolve())) {
   render(
     <AuthContext value={makeAuthValue({ state: signedIn(), signOut })}>
-      <WorkspacePage />
+      <MemoryRouter initialEntries={[path]}>
+        <WorkspacePage />
+        <Browser />
+      </MemoryRouter>
     </AuthContext>,
   )
   return { signOut }
 }
 
+const url = () => screen.getByRole('status', { name: 'URL' }).textContent
+const selected = (name: string) =>
+  screen.getByRole('tab', { name }).getAttribute('aria-selected') === 'true'
+
 describe('WorkspacePage', () => {
-  it('shows the signed-in user and loads the schema studio', async () => {
+  it('opens on the Schema tab with the project menu and account', async () => {
     renderPage()
-    expect(screen.getByText('Ada Lovelace')).toBeTruthy()
     expect(await screen.findByText('schema studio')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: 'Schema' }).getAttribute('aria-selected')).toBe('true')
+    expect(selected('Schema')).toBe(true)
+    expect(screen.getByText('project menu')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Account: Ada Lovelace' })).toBeTruthy()
   })
 
-  it('switches between the Schema and Data tabs', async () => {
+  it.each([
+    ['Data', 'data forge', '/?tab=data'],
+    ['Queries', 'query theater', '/?tab=queries'],
+    ['Compare', 'compare lab', '/?tab=compare'],
+    ['Optimize', 'optimizer lab', '/?tab=optimize'],
+  ])('opens %s and puts it in the URL', async (tab, content, path) => {
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Data' }))
-    expect(screen.getByRole('tab', { name: 'Data' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tabpanel', { name: 'Data' })).toBeTruthy()
-
-    // Data Forge can send the user back to the schema.
-    fireEvent.click(await screen.findByRole('button', { name: 'data forge' }))
-    expect(await screen.findByText('schema studio')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: tab }))
+    expect(selected(tab)).toBe(true)
+    expect(await screen.findByText(content)).toBeTruthy()
+    expect(screen.getByRole('tabpanel', { name: tab })).toBeTruthy()
+    expect(url()).toBe(path)
   })
 
-  it('opens the Query Theater', async () => {
-    renderPage()
+  it('opens the tab a link names, and Back returns to the previous one', async () => {
+    renderPage('/?tab=compare')
+    expect(await screen.findByText('compare lab')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Queries' }))
-    expect(screen.getByRole('tab', { name: 'Queries' }).getAttribute('aria-selected')).toBe('true')
+    expect(await screen.findByText('query theater')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByText('compare lab')).toBeTruthy()
+    expect(selected('Compare')).toBe(true)
+  })
+
+  it('falls back to Schema for an unknown tab', async () => {
+    renderPage('/?tab=nope')
+    expect(await screen.findByText('schema studio')).toBeTruthy()
+  })
+
+  it('moves between tabs with the arrow keys and Alt + number', async () => {
+    renderPage()
+    const schema = screen.getByRole('tab', { name: 'Schema' })
+    expect(schema.tabIndex).toBe(0)
+    expect(screen.getByRole('tab', { name: 'Data' }).tabIndex).toBe(-1)
+
+    fireEvent.keyDown(schema, { key: 'ArrowRight' })
+    expect(selected('Data')).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Data' }))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'End' })
+    expect(selected('Optimize')).toBe(true)
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'ArrowRight' })
+    expect(selected('Schema')).toBe(true)
+
+    fireEvent.keyDown(window, { key: '3', code: 'Digit3', altKey: true })
+    expect(selected('Queries')).toBe(true)
     expect(await screen.findByText('query theater')).toBeTruthy()
   })
 
-  it('opens Compare', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Compare' }))
-    expect(screen.getByRole('tab', { name: 'Compare' }).getAttribute('aria-selected')).toBe('true')
-    expect(await screen.findByText('compare lab')).toBeTruthy()
+  it('lets Data Forge send the user back to the schema', async () => {
+    renderPage('/?tab=data')
+    fireEvent.click(await screen.findByRole('button', { name: 'data forge' }))
+    expect(await screen.findByText('schema studio')).toBeTruthy()
+    expect(url()).toBe('/')
   })
 
-  it('opens Optimize', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Optimize' }))
-    expect(screen.getByRole('tab', { name: 'Optimize' }).getAttribute('aria-selected')).toBe('true')
-    expect(await screen.findByText('optimizer lab')).toBeTruthy()
-  })
-
-  it('signs out', () => {
+  it('signs out from the account menu', () => {
     const { signOut } = renderPage()
-    fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Account: Ada Lovelace' }))
+    const menu = screen.getByRole('menu', { name: 'Account: Ada Lovelace' })
+    expect(within(menu).getByText('ada@example.com')).toBeTruthy()
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalledOnce()
   })
 })

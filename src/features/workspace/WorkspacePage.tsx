@@ -1,9 +1,9 @@
-import { lazy, Suspense, useState } from 'react'
-import { Button } from '../../components/Button'
+import { lazy, Suspense } from 'react'
+import { useSearchParams } from 'react-router'
 import { FullPageStatus } from '../../components/FullPageStatus'
-import { useAuth } from '../auth/useAuth'
-import { ProjectMenu } from '../projects'
+import { WorkspaceHeader } from './WorkspaceHeader'
 import styles from './WorkspacePage.module.css'
+import { DEFAULT_TAB, tabFromParam, type TabId } from './tabs'
 
 // The studios pull in CodeMirror, React Flow, the SQL parser and faker; load them after sign-in.
 const SchemaStudio = lazy(() =>
@@ -20,69 +20,21 @@ const OptimizerLab = lazy(() =>
   import('../optimizer').then((module) => ({ default: module.OptimizerLab })),
 )
 
-const TABS = [
-  { id: 'schema', label: 'Schema' },
-  { id: 'data', label: 'Data' },
-  { id: 'queries', label: 'Queries' },
-  { id: 'compare', label: 'Compare' },
-  { id: 'optimize', label: 'Optimize' },
-] as const
-
-type TabId = (typeof TABS)[number]['id']
+const PANEL_ID = 'workspace-panel'
 
 export function WorkspacePage() {
-  const { state, signOut } = useAuth()
-  const [tab, setTab] = useState<TabId>('schema')
-  const user = state.status === 'signed-in' ? state.user : null
-  const name = user?.displayName ?? user?.email ?? 'Signed in'
+  // The tab lives in the URL (?tab=queries): links open it, and Back returns to the last one.
+  const [params, setParams] = useSearchParams()
+  const tab = tabFromParam(params.get('tab'))
+  const setTab = (next: TabId) => {
+    if (next !== tab) setParams(next === DEFAULT_TAB ? {} : { tab: next })
+  }
+  const openSchema = () => setTab('schema')
 
   return (
     <div className={styles.layout}>
-      <header className={styles.header}>
-        <div className={styles.project}>
-          <span className={styles.brand}>JoinDB</span>
-          {user && <ProjectMenu uid={user.uid} />}
-        </div>
-        <div className={styles.tabs} role="tablist" aria-label="Workspace">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              id={`tab-${item.id}`}
-              aria-selected={tab === item.id}
-              aria-controls="workspace-panel"
-              className={styles.tab}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className={styles.account}>
-          {user?.photoURL && (
-            <img
-              className={styles.avatar}
-              src={user.photoURL}
-              alt=""
-              width={28}
-              height={28}
-              referrerPolicy="no-referrer"
-            />
-          )}
-          <span className={styles.name}>{name}</span>
-          <Button variant="ghost" onClick={() => void signOut()}>
-            Sign out
-          </Button>
-        </div>
-      </header>
-
-      <main
-        className={styles.main}
-        id="workspace-panel"
-        role="tabpanel"
-        aria-labelledby={`tab-${tab}`}
-      >
+      <WorkspaceHeader tab={tab} onTabChange={setTab} panelId={PANEL_ID} />
+      <main className={styles.main} id={PANEL_ID} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'schema' && (
           <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
             <SchemaStudio />
@@ -90,22 +42,22 @@ export function WorkspacePage() {
         )}
         {tab === 'data' && (
           <Suspense fallback={<FullPageStatus message="Loading Data Forge…" />}>
-            <DataForge onOpenSchema={() => setTab('schema')} />
+            <DataForge onOpenSchema={openSchema} />
           </Suspense>
         )}
         {tab === 'queries' && (
           <Suspense fallback={<FullPageStatus message="Loading Query Theater…" />}>
-            <QueryTheater onOpenSchema={() => setTab('schema')} />
+            <QueryTheater onOpenSchema={openSchema} />
           </Suspense>
         )}
         {tab === 'compare' && (
           <Suspense fallback={<FullPageStatus message="Loading Compare…" />}>
-            <CompareLab onOpenSchema={() => setTab('schema')} />
+            <CompareLab onOpenSchema={openSchema} />
           </Suspense>
         )}
         {tab === 'optimize' && (
           <Suspense fallback={<FullPageStatus message="Loading Optimizer…" />}>
-            <OptimizerLab onOpenSchema={() => setTab('schema')} />
+            <OptimizerLab onOpenSchema={openSchema} />
           </Suspense>
         )}
       </main>

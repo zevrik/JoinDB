@@ -21,16 +21,70 @@ async function open(snapshot: ProjectSnapshot, projectId: string | null, saved: 
     projectId,
     name: snapshot.name,
     savedJson: saved ? encodeSnapshot(captureWorkspace(snapshot.name)) : null,
+    dirty: !saved && snapshot.schema.tables.length > 0,
   }
 }
 
-/** True when the workspace holds work that was never saved, or changed since it was. */
-export async function hasUnsavedChanges(): Promise<boolean> {
-  const { captureWorkspace } = await workspace()
+type Workspace = Awaited<ReturnType<typeof workspace>>
+
+function isDirty({ captureWorkspace }: Workspace): boolean {
   const { savedJson, name } = projectStore.getState()
   const current = captureWorkspace(readName(name))
   if (savedJson === null) return current.schema.tables.length > 0
   return encodeSnapshot(current) !== savedJson
+}
+
+/** True when the workspace holds work that was never saved, or changed since it was. */
+export async function hasUnsavedChanges(): Promise<boolean> {
+  return isDirty(await workspace())
+}
+
+/** Asks before work that was never saved is replaced; true when it may go. */
+export async function confirmReplace(): Promise<boolean> {
+  if (!(await hasUnsavedChanges())) return true
+  return window.confirm('The open project has unsaved changes. Replace it anyway?')
+}
+
+/** Waits for a quiet moment before loading every tab's code, so the first screen comes first. */
+const PRELOAD_DELAY_MS = 500
+/** Edits arrive keystroke by keystroke; compare once typing pauses. */
+const CHECK_DELAY_MS = 200
+
+/**
+ * Keeps `dirty` in the project store up to date. The snapshot code (and with it every tab) is
+ * loaded shortly after the workspace opens, which also makes the first switch to a tab instant.
+ */
+export function watchUnsavedChanges(): () => void {
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const unsubscribes: (() => void)[] = []
+
+  const start = async () => {
+    const loaded = await workspace()
+    if (stopped) return
+    const check = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const dirty = isDirty(loaded)
+        if (dirty !== projectStore.getState().dirty) projectStore.setState({ dirty })
+      }, CHECK_DELAY_MS)
+    }
+    unsubscribes.push(
+      loaded.subscribeWorkspace(check),
+      projectStore.subscribe((state, previous) => {
+        if (state.savedJson !== previous.savedJson || state.name !== previous.name) check()
+      }),
+    )
+    check()
+  }
+  const delay = setTimeout(() => void start(), PRELOAD_DELAY_MS)
+
+  return () => {
+    stopped = true
+    clearTimeout(delay)
+    clearTimeout(timer)
+    unsubscribes.forEach((unsubscribe) => unsubscribe())
+  }
 }
 
 export async function saveProject(uid: string): Promise<void> {
@@ -40,9 +94,12 @@ export async function saveProject(uid: string): Promise<void> {
   try {
     const snapshot = await capture()
     const projectId = await getProjectsRepository().save(uid, store.projectId, snapshot)
-    projectStore
-      .getState()
-      .succeeded({ projectId, name: snapshot.name, savedJson: encodeSnapshot(snapshot) }, 'Saved')
+    projectStore.getState().succeeded({
+      projectId,
+      name: snapshot.name,
+      savedJson: encodeSnapshot(snapshot),
+      dirty: false,
+    })
   } catch (error) {
     projectStore.getState().failed(`Could not save: ${messageOf(error)}`)
   }

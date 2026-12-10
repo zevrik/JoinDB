@@ -1,0 +1,119 @@
+import { motion } from 'motion/react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { shortcutLabel } from '../../lib/shortcuts'
+import styles from './WorkspaceTabs.module.css'
+import { TABS, type TabId } from './tabs'
+
+type WorkspaceTabsProps = {
+  active: TabId
+  onChange: (tab: TabId) => void
+  /** The id of the panel the tabs control. */
+  panelId: string
+}
+
+const ICON_PATHS: Record<TabId, ReactNode> = {
+  schema: <path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6" />,
+  data: (
+    <>
+      <ellipse cx="8" cy="4" rx="5" ry="1.75" />
+      <path d="M3 4v8c0 1 2.2 1.75 5 1.75s5-.75 5-1.75V4M3 8c0 1 2.2 1.75 5 1.75S13 9 13 8" />
+    </>
+  ),
+  queries: <path d="M3 4.5l3.5 3.5L3 11.5M8.5 11.5h4.5" />,
+  compare: <path d="M3.5 13V8.5M8 13V3.5M12.5 13V6.5" />,
+  optimize: <path d="M9 2L4 9h3.5L7 14l5-7H8.5z" />,
+}
+
+/**
+ * The workspace's sections as tabs (the ARIA tabs pattern): arrow keys move between them, and
+ * Alt + 1 to 5 jumps from anywhere.
+ */
+export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps) {
+  const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
+  const change = useRef(onChange)
+  useEffect(() => {
+    change.current = onChange
+  })
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return
+      // event.code, because Alt changes the character a key types on some layouts.
+      const tab = TABS[Number(event.code.replace('Digit', '')) - 1]
+      if (!tab || !/^Digit[1-9]$/.test(event.code)) return
+      event.preventDefault()
+      change.current(tab.id)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const move = (step: number | 'first' | 'last') => {
+    const index = TABS.findIndex((tab) => tab.id === active)
+    const next =
+      step === 'first'
+        ? 0
+        : step === 'last'
+          ? TABS.length - 1
+          : (index + step + TABS.length) % TABS.length
+    const tab = TABS[next]
+    if (!tab) return
+    onChange(tab.id)
+    refs.current[tab.id]?.focus()
+  }
+
+  return (
+    <nav className={styles.nav} aria-label="Workspace">
+      <div
+        className={styles.tabs}
+        role="tablist"
+        aria-label="Workspace sections"
+        onKeyDown={(event) => {
+          const steps: Record<string, number | 'first' | 'last'> = {
+            ArrowRight: 1,
+            ArrowLeft: -1,
+            Home: 'first',
+            End: 'last',
+          }
+          const step = steps[event.key]
+          if (step === undefined) return
+          event.preventDefault()
+          move(step)
+        }}
+      >
+        {TABS.map((tab, index) => {
+          const selected = tab.id === active
+          return (
+            <button
+              key={tab.id}
+              ref={(element) => {
+                refs.current[tab.id] = element
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${tab.id}`}
+              aria-selected={selected}
+              aria-controls={panelId}
+              tabIndex={selected ? 0 : -1}
+              title={`${tab.label} (${shortcutLabel('alt', String(index + 1))})`}
+              className={styles.tab}
+              onClick={() => onChange(tab.id)}
+            >
+              {selected && (
+                <motion.span
+                  layoutId="workspace-tab"
+                  className={styles.indicator}
+                  transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                />
+              )}
+              <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true">
+                {ICON_PATHS[tab.id]}
+              </svg>
+              <span className={styles.label}>{tab.label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}

@@ -8,11 +8,14 @@ import {
   type Edge,
   type OnNodeDrag,
 } from '@xyflow/react'
-import { useEffect, useMemo } from 'react'
+import { useReducedMotion } from 'motion/react'
+import { useEffect, useMemo, useRef } from 'react'
 import { foreignKeyEdges } from './foreignKeyEdges'
 import styles from './SchemaCanvas.module.css'
 import { useSchemaStore } from './schemaStore'
 import { TableNode, type TableFlowNode } from './TableNode'
+import { FIT_DURATION_MS, FIT_VIEW_OPTIONS } from './viewportFit'
+import { ViewportFitter } from './ViewportFitter'
 
 const NODE_TYPES = { table: TableNode }
 
@@ -21,6 +24,13 @@ export function SchemaCanvas() {
   const positions = useSchemaStore((s) => s.positions)
   const moveTable = useSchemaStore((s) => s.moveTable)
   const [nodes, setNodes, onNodesChange] = useNodesState<TableFlowNode>([])
+  const tableIds = useMemo(() => tables.map((table) => table.id), [tables])
+  const reduceMotion = useReducedMotion()
+  // Fit view keeps the tables framed as the canvas resizes, until the user pans or zooms.
+  const follow = useRef(false)
+  const stopFollowing = () => {
+    follow.current = false
+  }
 
   // Nodes carry only identity and position; each card reads its table from the store, so editing
   // a column never rebuilds the node list. Add and remove nodes when tables come and go.
@@ -46,7 +56,7 @@ export function SchemaCanvas() {
       foreignKeyEdges(tables).map((edge) => ({
         ...edge,
         animated: true,
-        markerEnd: { type: MarkerType.ArrowClosed },
+        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-relation)' },
         className: styles.edge,
       })),
     [tables],
@@ -65,15 +75,24 @@ export function SchemaCanvas() {
         onNodesChange={onNodesChange}
         onNodeDragStop={handleDragStop}
         forceColorMode="dark"
-        fitView
-        fitViewOptions={{ maxZoom: 1 }}
         minZoom={0.2}
         nodesConnectable={false}
         deleteKeyCode={null}
+        // Programmatic moves (fits) carry no event; any user pan or zoom does.
+        onMoveStart={(event) => event && stopFollowing()}
         aria-label="Schema canvas"
       >
         <Background gap={24} />
-        <Controls showInteractive={false} />
+        <Controls
+          showInteractive={false}
+          fitViewOptions={{ ...FIT_VIEW_OPTIONS, duration: reduceMotion ? 0 : FIT_DURATION_MS }}
+          onFitView={() => {
+            follow.current = true
+          }}
+          onZoomIn={stopFollowing}
+          onZoomOut={stopFollowing}
+        />
+        <ViewportFitter tableIds={tableIds} followRef={follow} />
       </ReactFlow>
     </div>
   )

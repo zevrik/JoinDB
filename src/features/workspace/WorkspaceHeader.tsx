@@ -1,0 +1,51 @@
+import { Link } from 'react-router'
+import { BrandMark, BrandWordmark } from '../../components/BrandLogo'
+import { ROUTES } from '../../lib/routes'
+import { useAuth } from '../auth/useAuth'
+import { ProjectMenu, ShareButton } from '../projects'
+import { AccountMenu } from './AccountMenu'
+import styles from './WorkspaceHeader.module.css'
+import type { TabId } from './tabs'
+import { WorkspaceTabs } from './WorkspaceTabs'
+
+type WorkspaceHeaderProps = {
+  tab: TabId
+  onTabChange: (tab: TabId) => void
+  panelId: string
+}
+
+/** Brand and project on the left, the sections in the middle, sharing and the account on the right. */
+export function WorkspaceHeader({ tab, onTabChange, panelId }: WorkspaceHeaderProps) {
+  const { state, signOut } = useAuth()
+  const user = state.status === 'signed-in' ? state.user : null
+
+  return (
+    <header className={styles.header}>
+      <div className={styles.start}>
+        <Link className={styles.brand} to={ROUTES.workspace} aria-label="JoinDB home">
+          <BrandMark className={styles.logo} />
+          <BrandWordmark className={styles.wordmark} />
+        </Link>
+        {user && (
+          <>
+            <span className={styles.divider} aria-hidden="true">
+              /
+            </span>
+            <ProjectMenu uid={user.uid} />
+          </>
+        )}
+      </div>
+      <div className={styles.center}>
+        <WorkspaceTabs active={tab} onChange={onTabChange} panelId={panelId} />
+      </div>
+      <div className={styles.end}>
+        {user && (
+          <>
+            <ShareButton uid={user.uid} />
+            <AccountMenu user={user} onSignOut={() => void signOut()} />
+          </>
+        )}
+      </div>
+    </header>
+  )
+}

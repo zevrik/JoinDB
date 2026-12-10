@@ -45,6 +45,11 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('private content')).toBeNull()
   })
 
+  it('keeps the open workspace tab in the remembered address', () => {
+    renderAt('/s/abc?tab=compare', { status: 'signed-out' })
+    expect(screen.getByText('sign-in page, from {"from":"/s/abc?tab=compare"}')).toBeTruthy()
+  })
+
   it('renders the page for signed-in users', () => {
     renderAt('/', signedIn())
     expect(screen.getByText('private content')).toBeTruthy()

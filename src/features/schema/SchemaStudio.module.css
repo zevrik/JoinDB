@@ -1,12 +1,19 @@
 .studio {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 38%);
+  display: flex;
   height: 100%;
   min-height: 0;
 }
 
+/* While the divider is dragged, follow the pointer exactly and keep text from being selected. */
+.studio[data-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+
 .canvasArea {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -17,6 +24,51 @@
   z-index: 5;
   display: flex;
   gap: var(--space-2);
+}
+
+.showPanel {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 5;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  box-shadow: var(--shadow-raised);
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * The slot's width animates between 0 and the panel width while the panel inside keeps its full
+ * width, so the panel slides in from the right edge instead of squeezing its editor.
+ */
+.panelSlot {
+  flex: none;
+  width: var(--sql-width);
+  min-height: 0;
+  overflow: hidden;
+  transition: width var(--duration-base) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.panelSlot[data-open='false'] {
+  width: 0;
+}
+
+.studio[data-resizing] .panelSlot {
+  transition: none;
+}
+
+.panelInner {
+  width: var(--sql-width);
+  height: 100%;
+  border-left: 1px solid var(--color-border);
 }
 
 .empty {
@@ -40,9 +92,27 @@
   color: var(--color-text-muted);
 }
 
+/* Narrow screens stack the panel under the canvas; it slides up from the bottom instead. */
 @media (max-width: 900px) {
   .studio {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) minmax(16rem, 40%);
+    flex-direction: column;
+  }
+
+  .panelSlot {
+    width: auto;
+    height: max(16rem, 40dvh);
+    transition-property: height;
+  }
+
+  .panelSlot[data-open='false'] {
+    width: auto;
+    height: 0;
+  }
+
+  .panelInner {
+    width: auto;
+    height: max(16rem, 40dvh);
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
   }
 }

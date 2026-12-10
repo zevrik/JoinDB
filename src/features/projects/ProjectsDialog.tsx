@@ -3,8 +3,8 @@ import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import type { ProjectSummary } from '../../lib/projectsRepository'
 import {
+  confirmReplace,
   deleteProject,
-  hasUnsavedChanges,
   listProjects,
   openProject,
   startNewProject,
@@ -23,12 +23,6 @@ type Listing =
   | { status: 'error'; message: string }
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
-
-/** Asks before work that was never saved is replaced. */
-async function mayReplaceWorkspace(): Promise<boolean> {
-  if (!(await hasUnsavedChanges())) return true
-  return window.confirm('The open project has unsaved changes. Replace it anyway?')
-}
 
 /** The user's saved projects: open one, start a new one, or delete one. */
 export function ProjectsDialog({ uid, onClose }: ProjectsDialogProps) {
@@ -52,13 +46,13 @@ export function ProjectsDialog({ uid, onClose }: ProjectsDialogProps) {
   }, [uid])
 
   const open = async (id: string) => {
-    if (!(await mayReplaceWorkspace())) return
+    if (!(await confirmReplace())) return
     onClose()
     await openProject(uid, id)
   }
 
   const startNew = async () => {
-    if (!(await mayReplaceWorkspace())) return
+    if (!(await confirmReplace())) return
     onClose()
     await startNewProject()
   }

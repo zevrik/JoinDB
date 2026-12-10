@@ -1,14 +1,45 @@
 .card {
+  position: relative;
   width: 260px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-raised);
   color: var(--color-text);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+/*
+ * A brand border across the top that follows the rounded corners: 3px on top, running down the
+ * curve of each corner and fading into the plain border. The mask keeps only the border ring
+ * (the whole box minus its padding box) and fades it out going down. Mask colours only set alpha.
+ */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-width: 3px;
+  border-radius: inherit;
+  /* Squeeze the gradient into the visible top band so the full violet-to-cyan range shows. */
+  background: var(--gradient-brand) border-box no-repeat;
+  background-size: 100% 2.5rem;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(to bottom, currentcolor 0.75rem, transparent 2.5rem),
+    linear-gradient(currentcolor 0 0) padding-box,
+    linear-gradient(currentcolor 0 0);
+  mask-composite: intersect, exclude;
 }
 
 :global(.react-flow__node.selected) .card {
-  border-color: var(--color-accent);
+  border-color: var(--color-brand-violet);
+  box-shadow:
+    var(--shadow-raised),
+    0 0 0 3px color-mix(in srgb, var(--color-brand-violet) 22%, transparent),
+    var(--shadow-glow);
 }
 
 .header {
@@ -16,6 +47,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  background: color-mix(in srgb, var(--color-brand-indigo) 9%, transparent);
   cursor: grab;
 }
 
@@ -35,6 +68,11 @@
 .title:focus {
   border-color: var(--color-border);
   background: var(--color-bg);
+}
+
+.title:focus-visible {
+  border-color: var(--color-focus);
+  outline: none;
 }
 
 .remove {

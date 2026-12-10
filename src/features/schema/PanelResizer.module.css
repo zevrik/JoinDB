@@ -1,0 +1,39 @@
+/*
+ * An invisible grab area that straddles the panel's left border and takes no room of its own.
+ * On hover, focus or drag a short brand-gradient bar lights up over the border.
+ */
+.resizer {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  width: 8px;
+  margin: 0 -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::before {
+  position: absolute;
+  inset: 0 3px 0 4px;
+  background: transparent;
+  content: '';
+  transition: background-color var(--duration-fast) ease;
+}
+
+.resizer:hover::before,
+.resizer:focus-visible::before,
+.resizer:active::before {
+  inset: 0 2px 0 3px;
+  background: var(--gradient-brand);
+}
+
+.resizer:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The stacked layout on narrow screens has no side-by-side split to resize. */
+@media (max-width: 900px) {
+  .resizer {
+    display: none;
+  }
+}
