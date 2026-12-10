@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { ownsKeys } from '../../lib/shortcuts'
 import type { Playback } from './usePlayback'
-
-/** Elements that already use these keys themselves. */
-const OWNS_KEYS = 'input, textarea, select, button, [contenteditable], [role="textbox"]'
 
 /** Space plays or pauses, the arrow keys step: unless the focus is in something that types. */
 export function useKeyboardControls(playback: Playback) {
@@ -15,7 +13,7 @@ export function useKeyboardControls(playback: Playback) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.target instanceof Element && event.target.closest(OWNS_KEYS)) return
+      if (ownsKeys(event.target)) return
       const current = latest.current
       const action =
         event.key === ' '

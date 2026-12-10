@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button'
 import { useDataConfig } from '../data'
 import { useSchemaStore } from '../schema'
 import { AnalysisCard } from './AnalysisCard'
@@ -9,9 +10,15 @@ import { SourcePicker } from './SourcePicker'
 import { SplitControls } from './SplitControls'
 import { useDataReport } from './useDataReport'
 import { useNormalization } from './useNormalization'
+import { useSplitKeys } from './useSplitKeys'
+
+type NormalizeLabProps = {
+  /** Shown when the project has no tables yet, so the demo is not mistaken for the user's own. */
+  onOpenSchema?: () => void
+}
 
 /** Phase 9: declare functional dependencies, check them on the data, and split a table step by step. */
-export function NormalizeLab() {
+export function NormalizeLab({ onOpenSchema }: NormalizeLabProps) {
   const schema = useSchemaStore((s) => s.schema)
   const config = useDataConfig()
   const target = useNormalizeStore((s) => s.target)
@@ -20,10 +27,21 @@ export function NormalizeLab() {
   const data = useDataReport(view, schema, config)
   const report = data.report
   const latest = view.steps[view.step - 1] ?? null
+  useSplitKeys(view.step, view.steps.length, setStep)
 
   return (
     <div className={styles.lab}>
       <aside className={styles.side} aria-label="Table and dependencies">
+        {schema.tables.length === 0 && (
+          <div className={styles.empty}>
+            <p>Your project has no tables yet, so this starts on a demo.</p>
+            {onOpenSchema && (
+              <Button variant="secondary" onClick={onOpenSchema}>
+                Open Schema
+              </Button>
+            )}
+          </div>
+        )}
         <SourcePicker schema={schema} source={view.source} onChange={setSource} />
         {view.demo && <p className={styles.summary}>{view.demo.summary}</p>}
         {view.source.kind === 'project' && (

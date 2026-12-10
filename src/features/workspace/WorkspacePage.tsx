@@ -1,6 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { FullPageStatus } from '../../components/FullPageStatus'
+import { ownsKeys } from '../../lib/shortcuts'
+import { ShortcutsDialog } from './ShortcutsDialog'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import styles from './WorkspacePage.module.css'
 import { DEFAULT_TAB, tabFromParam, type TabId } from './tabs'
@@ -38,10 +40,27 @@ export function WorkspacePage() {
     if (next !== tab) setParams(next === DEFAULT_TAB ? {} : { tab: next })
   }
   const openSchema = () => setTab('schema')
+  const [showShortcuts, setShowShortcuts] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return
+      if (ownsKeys(event.target)) return
+      event.preventDefault()
+      setShowShortcuts(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className={styles.layout}>
-      <WorkspaceHeader tab={tab} onTabChange={setTab} panelId={PANEL_ID} />
+      <WorkspaceHeader
+        tab={tab}
+        onTabChange={setTab}
+        panelId={PANEL_ID}
+        onShowShortcuts={() => setShowShortcuts(true)}
+      />
       <main className={styles.main} id={PANEL_ID} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'schema' && (
           <Suspense fallback={<FullPageStatus message="Loading Schema Studio…" />}>
@@ -75,10 +94,11 @@ export function WorkspacePage() {
         )}
         {tab === 'normalize' && (
           <Suspense fallback={<FullPageStatus message="Loading Normalize…" />}>
-            <NormalizeLab />
+            <NormalizeLab onOpenSchema={openSchema} />
           </Suspense>
         )}
       </main>
+      {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
     </div>
   )
 }

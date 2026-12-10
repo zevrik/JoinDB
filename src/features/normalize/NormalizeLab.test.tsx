@@ -42,6 +42,14 @@ describe('NormalizeLab with the enrollments demo', () => {
     expect(within(checks).getAllByText('Holds in all 7 rows.')).toHaveLength(4)
   })
 
+  it('says the table is a demo when the project is empty, and links to the Schema tab', () => {
+    const onOpenSchema = vi.fn()
+    render(<NormalizeLab onOpenSchema={onOpenSchema} />)
+    expect(screen.getByText(/no tables yet, so this starts on a demo/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Schema' }))
+    expect(onOpenSchema).toHaveBeenCalledOnce()
+  })
+
   it('splits one step at a time into 3NF, each split lossless', async () => {
     render(<NormalizeLab />)
     fireEvent.click(screen.getByRole('button', { name: 'Split' }))
@@ -63,6 +71,22 @@ describe('NormalizeLab with the enrollments demo', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Table instructors' })).toBeNull(),
     )
+  })
+
+  it('steps through the splits with the arrow keys, but not while typing', () => {
+    render(<NormalizeLab />)
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(screen.getByText('Split 2 of 3')).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(screen.getByText('Split 1 of 3')).toBeTruthy()
+
+    fireEvent.keyDown(dependencies(), { key: 'ArrowRight' })
+    expect(screen.getByText('Split 1 of 3')).toBeTruthy()
+
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(screen.getByText('Split 0 of 3')).toBeTruthy()
   })
 
   it('shows the two rows that break a dependency you type', () => {

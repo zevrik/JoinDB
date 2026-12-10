@@ -55,6 +55,11 @@ export function WorkspaceTabs({ active, onChange, panelId }: WorkspaceTabsProps)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // On a phone the tab row scrolls sideways: keep the open tab in view, even after Alt + 7.
+  useEffect(() => {
+    refs.current[active]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [active])
+
   const move = (step: number | 'first' | 'last') => {
     const index = TABS.findIndex((tab) => tab.id === active)
     const next =

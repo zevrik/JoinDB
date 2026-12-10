@@ -40,10 +40,21 @@ export function SplitControls(props: SplitControlsProps) {
           ))}
         </div>
         <div className={styles.buttons}>
-          <Button variant="secondary" onClick={() => onStepChange(step - 1)} disabled={step === 0}>
+          <Button
+            variant="secondary"
+            onClick={() => onStepChange(step - 1)}
+            disabled={step === 0}
+            aria-keyshortcuts="ArrowLeft"
+            title="Back (←)"
+          >
             Back
           </Button>
-          <Button onClick={() => onStepChange(step + 1)} disabled={done}>
+          <Button
+            onClick={() => onStepChange(step + 1)}
+            disabled={done}
+            aria-keyshortcuts="ArrowRight"
+            title="Next split (→)"
+          >
             {step === 0 ? 'Split' : 'Next split'}
           </Button>
           <Button variant="ghost" onClick={() => onStepChange(done ? 0 : steps.length)}>

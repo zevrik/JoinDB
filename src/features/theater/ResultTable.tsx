@@ -15,6 +15,9 @@ type ResultTableProps = {
   follow: boolean
 }
 
+/** Rows that slide in at once; a jump to the end shows the rest without animating 200 rows. */
+const ANIMATED_ROWS = 30
+
 /** The result, filling up as the engine emits rows. */
 export function ResultTable({ columns, rows, rowCount, emitted, follow }: ResultTableProps) {
   const shown = rows.slice(0, Math.min(emitted, rows.length))
@@ -52,7 +55,9 @@ export function ResultTable({ columns, rows, rowCount, emitted, follow }: Result
                   key={rowIndex}
                   className={styles.row}
                   data-tone="matched"
-                  initial={{ opacity: 0, x: -16 }}
+                  initial={
+                    rowIndex >= shown.length - ANIMATED_ROWS ? { opacity: 0, x: -16 } : false
+                  }
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
