@@ -1,6 +1,8 @@
 import { Button } from '../../components/Button'
-import { MAX_SEED } from '../../engine/data/types'
+import { MAX_SEED, type DataConfig } from '../../engine/data/types'
+import type { Schema, Table } from '../../engine/schema/types'
 import styles from './DataToolbar.module.css'
+import { ExportButtons } from './ExportButtons'
 import { NumberField } from './fields'
 import { formatCount } from './rowScale'
 import type { DataJobState } from './useDataJob'
@@ -10,9 +12,21 @@ type DataToolbarProps = {
   onSeedChange: (seed: number) => void
   onNewSeed: () => void
   job: DataJobState
+  schema: Schema
+  config: DataConfig
+  /** The table on screen, offered as CSV. */
+  table: Table
 }
 
-export function DataToolbar({ seed, onSeedChange, onNewSeed, job }: DataToolbarProps) {
+export function DataToolbar({
+  seed,
+  onSeedChange,
+  onNewSeed,
+  job,
+  schema,
+  config,
+  table,
+}: DataToolbarProps) {
   return (
     <div className={styles.toolbar}>
       <div className={styles.seed}>
@@ -29,6 +43,7 @@ export function DataToolbar({ seed, onSeedChange, onNewSeed, job }: DataToolbarP
         </Button>
       </div>
       <DataStatus job={job} />
+      <ExportButtons schema={schema} config={config} name="joindb-data" table={table} />
     </div>
   )
 }

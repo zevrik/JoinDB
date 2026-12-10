@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Button } from '../../components/Button'
 import { FullPageStatus } from '../../components/FullPageStatus'
 import { useAuth } from '../auth/useAuth'
+import { ProjectMenu } from '../projects'
 import styles from './WorkspacePage.module.css'
 
 // The studios pull in CodeMirror, React Flow, the SQL parser and faker; load them after sign-in.
@@ -38,7 +39,10 @@ export function WorkspacePage() {
   return (
     <div className={styles.layout}>
       <header className={styles.header}>
-        <span className={styles.brand}>JoinDB</span>
+        <div className={styles.project}>
+          <span className={styles.brand}>JoinDB</span>
+          {user && <ProjectMenu uid={user.uid} />}
+        </div>
         <div className={styles.tabs} role="tablist" aria-label="Workspace">
           {TABS.map((item) => (
             <button

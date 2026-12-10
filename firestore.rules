@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// JoinDB stores settings only (schema, generator settings with the seed, indexes, queries), never
+// generated rows. Every document holds that snapshot as JSON text; the app validates it on read.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A user's own projects: only that user can read or write them.
+    match /users/{uid}/projects/{projectId} {
+      allow read, delete: if isUser(uid);
+      allow create, update: if isUser(uid) && validProject(request.resource.data);
+    }
+
+    // Share links: anyone with the link can open one, signed-in users can create one for
+    // themselves, and nobody can change or delete one. Listing is refused, so share ids cannot be
+    // enumerated; a link is only as public as the people it was sent to.
+    match /shared/{shareId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && shareId.matches('^[A-Za-z0-9]{12}$')
+        && validShare(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validSnapshot(snapshot) {
+      return snapshot is string && snapshot.size() > 0 && snapshot.size() <= 500000;
+    }
+
+    function validProject(data) {
+      return data.keys().hasOnly(['name', 'snapshot', 'version', 'updatedAt'])
+        && data.keys().hasAll(['name', 'snapshot', 'version', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && validSnapshot(data.snapshot)
+        && data.version == 1
+        && data.updatedAt == request.time;
+    }
+
+    function validShare(data) {
+      return data.keys().hasOnly(['snapshot', 'version', 'ownerUid', 'createdAt'])
+        && data.keys().hasAll(['snapshot', 'version', 'ownerUid', 'createdAt'])
+        && data.ownerUid == request.auth.uid
+        && validSnapshot(data.snapshot)
+        && data.version == 1
+        && data.createdAt == request.time;
+    }
+  }
+}
